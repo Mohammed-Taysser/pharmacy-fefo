@@ -1,0 +1,59 @@
+# Changelog — pharmacy-fefo
+
+All notable work is tracked here by **phase** and **date** (format inspired by
+[Keep a Changelog](https://keepachangelog.com); the project is pre-release, version `0.0.0`).
+Each phase is a trackable unit of work; completed items are dated. Decisions live in
+[docs/DISCOVERY.md](docs/DISCOVERY.md) §9; rules in [CLAUDE.md](CLAUDE.md).
+
+## Phase overview
+
+| Phase | Goal | Status | Date |
+|---|---|---|---|
+| 0 | Ideation & project selection | ✅ Done | 2026-06-05 |
+| 1 | Discovery & requirements | ✅ Done | 2026-06-05 |
+| 2 | Documentation set | ✅ Done | 2026-06-05 |
+| 3 | Project rules, changelog & monorepo decision | ✅ Done | 2026-06-05 |
+| 4 | **Tooling & repo scaffold** (yarn workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI) | ⏳ Planned | — |
+| 5 | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health) | ⏳ Planned | — |
+| 6 | Auth & multi-tenancy (signup, login, JWT refresh, invites, RBAC, tenant Prisma extension) | ⏳ Planned | — |
+| 7 | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger) | ⏳ Planned | — |
+| 8 | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned | — |
+| 9 | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability) | ⏳ Planned | — |
+| 10 | Frontend (React UI in `frontend/` workspace) | ⏳ Planned (later) | — |
+
+> Phase 4 deliberately comes **before** any backend code: ESLint + Prettier + pre-commit
+> (Husky/lint-staged) + commitlint are set up first so every later commit is clean and conventional.
+
+---
+
+## Log
+
+### [Unreleased]
+
+#### 2026-06-05 — Phase 3: Project rules, changelog & monorepo decision
+- Added [CLAUDE.md](CLAUDE.md) — normative rules (workflow, monorepo, architecture, invariants, tooling).
+- Added this `CHANGELOG.md` with a phased, dated plan.
+- **Decision: repository is a monorepo** (yarn workspaces) — `backend/` (NestJS, v1) +
+  `frontend/` (React, later) + `packages/shared`. Both API and UI live in one repo.
+- **Decision: tooling** = ESLint (flat) + Prettier + Husky + lint-staged + commitlint
+  (Conventional Commits), `eslint-plugin-boundaries` for layer enforcement (house convention).
+- **Decision: git workflow** = one Conventional Commit per change; history starts on `main`.
+- Updated `docs/` (README, ARCHITECTURE, DEV_GUIDE, DISCOVERY) to reflect the monorepo layout.
+- Initialised git history with the documentation set.
+
+#### 2026-06-05 — Phase 2: Documentation set
+- Wrote the full spec/guide set in `docs/`: ARCHITECTURE, DOMAIN_MODEL (+ERD), BUSINESS_RULES
+  (`BR-1…30`), SLA, API, OPENAPI.yaml (starter), DEV_GUIDE, MANUAL (ops runbook), USER_GUIDE
+  (per role). Upgraded README to a full overview.
+
+#### 2026-06-05 — Phase 1: Discovery & requirements
+- Ran 4 rounds of structured Q&A; locked all decisions in [docs/DISCOVERY.md](docs/DISCOVERY.md).
+- Key outcomes: NestJS + Prisma; Core scope (stock + FEFO + alerts); API-first; **multi-tenant
+  SaaS**; strict FEFO + block-expired; configurable per-tenant settings; daily digest (email +
+  in-app); roles Admin/Manager/Pharmacist; self-service signup; movements Receive/Dispense/
+  Write-off; pack + loose units; full audit log; Jest + Supertest; Docker Compose + GitHub
+  Actions; English (i18n-ready). Confirmed remaining defaults via §10.
+
+#### 2026-06-05 — Phase 0: Ideation & project selection
+- Selected **pharmacy stock & dispensing (FEFO + expiry)** from a 12-idea backlog
+  (`../PROJECT_IDEAS.md`) as a non-trivial, real-problem, portfolio-unique build.
