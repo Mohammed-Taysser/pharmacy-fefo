@@ -8,6 +8,7 @@ import { Reflector } from '@nestjs/core';
 
 import { AuthUser } from '../decorators/current-user.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { TenantContextService } from '../tenant-context/tenant-context.service';
 import { TokenService } from '../token/token.service';
 
 interface RequestWithUser {
@@ -19,7 +20,8 @@ interface RequestWithUser {
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly tokens: TokenService
+    private readonly tokens: TokenService,
+    private readonly tenant: TenantContextService
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -41,6 +43,12 @@ export class JwtAuthGuard implements CanActivate {
         role: payload.role,
         email: payload.email,
       };
+      // Make the tenant available to the Prisma extension + services for this request.
+      this.tenant.set({
+        tenantId: payload.tenantId,
+        userId: payload.sub,
+        role: payload.role,
+      });
       return true;
     } catch {
       throw new UnauthorizedException('Invalid or expired token');

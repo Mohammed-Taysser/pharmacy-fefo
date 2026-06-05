@@ -15,7 +15,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 3     | Project rules, changelog & monorepo decision                                                          | ✅ Done            | 2026-06-05 |
 | 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
 | 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
-| 6     | Auth & multi-tenancy — 6a auth core done; 6b tenant extension + invites/users next                    | 🚧 In progress     | 2026-06-05 |
+| 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension & users done; invites left                | 🚧 In progress     | 2026-06-05 |
 | 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ⏳ Planned         | —          |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned         | —          |
 | 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ⏳ Planned         | —          |
@@ -29,6 +29,13 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-05 — Phase 6b (part 1): Tenant isolation + user management
+
+- **AsyncLocalStorage tenant context** (`TenantContextService`): opened per request via a functional middleware in `main.ts` (runs before guards); `JwtAuthGuard` fills it after verifying the token.
+- **Prisma tenant-scoping extension**: auto-injects/filters `tenantId` for all tenant-scoped models; exposed as `prisma.scoped.<model>` (named `scoped`, not `tenant`, to avoid the `Tenant` model-delegate collision). Passes through when there is no tenant context (public auth routes).
+- **Users module**: `GET /users` + `PATCH /users/:id` (ADMIN-only), auto-scoped to the caller's tenant; guards against demoting/disabling the last active admin.
+- Self-verified: `tsc --noEmit` + `eslint` both clean. ⏭️ Invites (public accept flow) remains to complete Phase 6.
 
 #### 2026-06-05 — Phase 6a: Auth core
 

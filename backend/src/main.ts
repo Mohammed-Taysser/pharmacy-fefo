@@ -7,6 +7,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 
 import { AppModule } from './app.module';
+import { tenantContextMiddleware } from './common/tenant-context/tenant-context.middleware';
+import { TenantContextService } from './common/tenant-context/tenant-context.service';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -14,6 +16,8 @@ async function bootstrap(): Promise<void> {
 
   app.use(helmet());
   app.enableCors();
+  // Open the per-request tenant context (before guards) for the whole pipeline.
+  app.use(tenantContextMiddleware(app.get(TenantContextService)));
   // Health stays at /health for uptime probes; everything else under /api/v1.
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
   app.useGlobalPipes(
