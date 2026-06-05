@@ -15,7 +15,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 3     | Project rules, changelog & monorepo decision                                                          | ✅ Done            | 2026-06-05 |
 | 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
 | 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
-| 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension & users done; invites left                | 🚧 In progress     | 2026-06-05 |
+| 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension, users & invites                          | ✅ Done            | 2026-06-06 |
 | 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ⏳ Planned         | —          |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned         | —          |
 | 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ⏳ Planned         | —          |
@@ -29,6 +29,14 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-06 — Phase 6b (part 2): Invites — completes Phase 6
+
+- **Invites module** (`InvitesModule`): `POST /invites` (ADMIN) issues a single-use, hashed, 7-day invite for the caller's tenant; `POST /invites/accept` (public) consumes the token, creates the user (`ACTIVE`), and logs them straight in (returns the token pair + `tenantSlug`).
+- **Single-use tokens**: a random 32-byte token is returned once; only its SHA-256 hash is stored (`Invite.tokenHash`, reusing `TokenService.hash`). Re-issuing supersedes any earlier unaccepted invite for the same email; accept is atomic (user-create + invite-burn in one transaction).
+- **Guards**: ADMIN role cannot be invited (promote via `PATCH /users/:id`); duplicate emails rejected (409, incl. a `P2002` race fallback); invalid/used/expired/ suspended-tenant tokens return 404. `AuthService.issueTokens` made public and reused for auto-login on accept.
+- Until `MailModule` lands, `POST /invites` returns the raw token in its response so the admin can deliver the accept link manually (logged, never stored in plaintext).
+- Self-verified: `tsc --noEmit` + `eslint src` both clean. ✅ Phase 6 (auth & multi-tenancy) complete.
 
 #### 2026-06-05 — Phase 6b (part 1): Tenant isolation + user management
 

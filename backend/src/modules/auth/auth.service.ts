@@ -130,7 +130,8 @@ export class AuthService {
     return user;
   }
 
-  private async issueTokens(payload: AccessPayload): Promise<TokenBundle> {
+  /** Signs a token pair and records the refresh token. Reused by invite acceptance. */
+  async issueTokens(payload: AccessPayload): Promise<TokenBundle> {
     const accessToken = await this.tokens.signAccess(payload);
     const refresh = await this.tokens.signRefresh(payload);
 
