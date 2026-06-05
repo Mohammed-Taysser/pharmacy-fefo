@@ -2,5 +2,5 @@
   "watch": ["src", ".env"],
   "ext": "ts,json,env",
   "ignore": ["src/**/*.spec.ts"],
-  "exec": "ts-node src/main.ts"
+  "exec": "nest start"
 }

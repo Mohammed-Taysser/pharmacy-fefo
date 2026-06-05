@@ -49,3 +49,38 @@ Raised while building Phase 6 auth.
 [JWT Revocation (OneUptime)](https://oneuptime.com/blog/post/2026-02-02-jwt-revocation/view) ·
 [JWT Blacklist (SuperTokens)](https://supertokens.com/blog/revoking-access-with-a-jwt-blacklist) ·
 Django REST `rest_framework_simplejwt.token_blacklist`.
+
+---
+
+## 2. NestJS plugins & ecosystem packages worth adopting
+
+Triggered by the `@nestjs/swagger` CLI plugin we enabled (auto-generates OpenAPI metadata
+from DTOs at compile time). Two senses of "plugin" in NestJS:
+
+### a) Nest CLI compile-time plugins (TypeScript transformers)
+
+Configured in `nest-cli.json` → `compilerOptions.plugins`; run during `nest build` / `nest start`
+(**not** under plain `ts-node`).
+
+- **`@nestjs/swagger`** ✅ enabled — DTO schemas + required/types from class-validator, JSDoc as
+  descriptions, no `@ApiProperty` boilerplate. Caveat: needs `nest build`/`nest start`; won't run
+  under a `ts-node`/`tsx` dev runner (then schemas are empty unless you add `@ApiProperty`).
+
+### b) Nest modules/packages we'll likely want (by phase)
+
+- **`@nestjs/schedule`** — cron/intervals → the **daily digest scheduler** (Phase 8).
+- **`@nestjs/bullmq`** — BullMQ queues → expiry/low-stock alerts + email jobs (Phase 8).
+- **`nestjs-cls`** — hardened AsyncLocalStorage context. We hand-rolled `TenantContextService`;
+  swap to this if ALS propagation ever proves fiddly (handles middleware/interceptor edges).
+- **`nestjs-pino`** — structured request logging with requestId + tenantId (ARCHITECTURE/SLA).
+- **`@nestjs/throttler`** — rate limiting (login/signup brute-force; SLA §7).
+- **`@nestjs/event-emitter`** — in-process domain events (e.g. `BatchQuarantined` → notification);
+  fits the DDD leanings.
+- **`@nestjs/cache-manager`** — cache hot reads (catalog/settings) on Redis.
+- **SWC builder** (`nest start -b swc`) — much faster builds if tsc dev feels slow.
+
+### When to revisit
+
+- **Phase 8** forces `@nestjs/schedule` + `@nestjs/bullmq` (digest + queues).
+- Revisit **`nestjs-cls`** only if the hand-rolled tenant ALS shows propagation bugs.
+- `throttler` + `pino` are quick wins before any real deployment.

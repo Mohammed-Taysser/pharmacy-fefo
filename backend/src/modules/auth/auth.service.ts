@@ -120,6 +120,16 @@ export class AuthService {
     });
   }
 
+  /** Full profile of the current user — looked up by id from the token context. */
+  async me(userId: string) {
+    const user = await this.prisma.scoped.user.findUnique({
+      where: { id: userId },
+      omit: { passwordHash: true },
+    });
+    if (!user) throw new UnauthorizedException('User no longer exists');
+    return user;
+  }
+
   private async issueTokens(payload: AccessPayload): Promise<TokenBundle> {
     const accessToken = await this.tokens.signAccess(payload);
     const refresh = await this.tokens.signRefresh(payload);
