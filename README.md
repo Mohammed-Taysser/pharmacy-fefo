@@ -4,7 +4,7 @@
 > First-Expiry-First-Out (FEFO) dispensing**, expiry & low-stock alerting, and configurable
 > per-tenant settings. Delivered as a **monorepo** (NestJS API + React UI in one repo).
 
-**Status: 🟡 Implementation in progress — Phase 5 (backend foundation).**
+**Status: 🟡 Implementation in progress — Phase 6 (auth & multi-tenancy).**
 All decisions are locked in [docs/DISCOVERY.md](docs/DISCOVERY.md); rules in [CLAUDE.md](CLAUDE.md);
 phased plan in [CHANGELOG.md](CHANGELOG.md). Docs are written **before** code, by request. Code
 begins at **Phase 4** (tooling/scaffold) only after these docs are reviewed.

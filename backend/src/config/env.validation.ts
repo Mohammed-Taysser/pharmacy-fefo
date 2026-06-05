@@ -35,6 +35,20 @@ class EnvironmentVariables {
   @IsString()
   @MinLength(1)
   REDIS_URL!: string;
+
+  @IsString()
+  @MinLength(1)
+  JWT_ACCESS_SECRET!: string;
+
+  @IsString()
+  @MinLength(1)
+  JWT_REFRESH_SECRET!: string;
+
+  @IsString()
+  JWT_ACCESS_TTL = '15m';
+
+  @IsString()
+  JWT_REFRESH_TTL = '7d';
 }
 
 export function validateEnv(

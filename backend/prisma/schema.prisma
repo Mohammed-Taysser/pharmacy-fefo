@@ -87,6 +87,7 @@ model User {
   movements     StockMovement[]
   notifications Notification[]
   auditLogs     AuditLog[]
+  refreshTokens RefreshToken[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -220,4 +221,18 @@ model AuditLog {
 
   @@index([tenantId, entityType, entityId])
   @@index([tenantId, action])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tenantId  String
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

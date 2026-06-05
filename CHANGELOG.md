@@ -15,7 +15,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 3     | Project rules, changelog & monorepo decision                                                          | ✅ Done            | 2026-06-05 |
 | 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
 | 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
-| 6     | Auth & multi-tenancy (signup, login, JWT refresh, invites, RBAC, tenant Prisma extension)             | ⏳ Planned         | —          |
+| 6     | Auth & multi-tenancy — 6a auth core done; 6b tenant extension + invites/users next                    | 🚧 In progress     | 2026-06-05 |
 | 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ⏳ Planned         | —          |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned         | —          |
 | 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ⏳ Planned         | —          |
@@ -29,6 +29,16 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-05 — Phase 6a: Auth core
+
+- **JWT auth** (`@nestjs/jwt`): self-service `POST /auth/signup` (creates tenant + first ADMIN), `POST /auth/login`, `POST /auth/refresh` (rotating refresh tokens), `POST /auth/logout` (revoke), `GET /auth/me`.
+- **Password hashing** via `@node-rs/argon2` (prebuilt — no native build / pnpm approval).
+- **RBAC**: global `JwtAuthGuard` (+ `@Public()`) and `RolesGuard` (`@Roles()`), `@CurrentUser()` param decorator; `/health` marked `@Public`.
+- **Schema**: `RefreshToken` model (rotation + revocation); `User.email` is **per-tenant unique** (`@@unique([tenantId, email])`); login takes `{ tenantSlug, email, password }` so one person can belong to multiple pharmacies.
+- **Env**: `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` / `JWT_*_TTL` added + validated.
+- ⏭️ **6b next**: tenant-scoping Prisma extension (AsyncLocalStorage) + invites + user management.
+- ⚠️ Needs `pnpm install` then `prisma migrate dev` (new `RefreshToken` table + `User.email` unique) before running.
 
 #### 2026-06-05 — Phase 5: Backend foundation
 
