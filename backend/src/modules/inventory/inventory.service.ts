@@ -1,0 +1,230 @@
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { BatchStatus, MovementType, Prisma } from '@prisma/client';
+
+import { AuditService } from '../../common/audit/audit.service';
+import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { PrismaService } from '../../infra/prisma/prisma.service';
+
+import { QueryInventoryDto } from './dto/query-inventory.dto';
+import { QueryMovementsDto } from './dto/query-movements.dto';
+import { ReceiveBatchDto, ReceiveUnit } from './dto/receive-batch.dto';
+
+/** Fallback when a tenant has no TenantSettings row yet (settings land in Phase 8). */
+const DEFAULT_NEAR_EXPIRY_DAYS = [90, 60, 30];
+
+/** BR-1/BR-2: packs are converted to base units before any stock math. */
+export function toBaseUnits(
+  quantity: number,
+  unit: ReceiveUnit,
+  unitsPerPack: number
+): number {
+  return unit === ReceiveUnit.PACK ? quantity * unitsPerPack : quantity;
+}
+
+@Injectable()
+export class InventoryService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService
+  ) {}
+
+  /**
+   * BR-4..6: receive stock into a `(product, batchNumber)` lot and record a
+   * `RECEIVE` movement. Re-receiving the same lot tops it up (and reactivates a
+   * depleted lot); a different expiry for the same lot number is rejected.
+   */
+  async receive(user: AuthUser, productId: string, dto: ReceiveBatchDto) {
+    const product = await this.prisma.scoped.product.findUnique({
+      where: { id: productId },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+
+    const unit = dto.unit ?? ReceiveUnit.UNIT;
+    const units = toBaseUnits(dto.quantity, unit, product.unitsPerPack);
+    const expiryDate = new Date(dto.expiryDate);
+
+    // BR-5: cannot receive already-expired stock.
+    if (this.dateOnly(expiryDate) < this.today()) {
+      throw new UnprocessableEntityException('Expiry date is in the past');
+    }
+
+    const existing = await this.prisma.scoped.batch.findFirst({
+      where: { productId, batchNumber: dto.batchNumber },
+    });
+    // BR-6: a lot number maps to exactly one expiry.
+    if (existing && !this.sameDate(existing.expiryDate, expiryDate)) {
+      throw new UnprocessableEntityException(
+        'Batch number already exists with a different expiry date'
+      );
+    }
+
+    // Upsert the lot + write the ledger row atomically (raw client → explicit tenantId).
+    const batch = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.batch.upsert({
+        where: {
+          tenantId_productId_batchNumber: {
+            tenantId: user.tenantId,
+            productId,
+            batchNumber: dto.batchNumber,
+          },
+        },
+        create: {
+          tenantId: user.tenantId,
+          productId,
+          batchNumber: dto.batchNumber,
+          expiryDate,
+          quantityUnits: units,
+          costPrice: dto.costPrice ?? 0,
+          supplierName: dto.supplierName,
+          status: BatchStatus.ACTIVE,
+        },
+        update: {
+          quantityUnits: { increment: units },
+          // Reactivate a previously depleted lot that is being topped up (BR-4).
+          status: BatchStatus.ACTIVE,
+        },
+      });
+      await tx.stockMovement.create({
+        data: {
+          tenantId: user.tenantId,
+          productId,
+          batchId: saved.id,
+          type: MovementType.RECEIVE,
+          quantityUnits: units,
+          actorUserId: user.userId,
+        },
+      });
+      return saved;
+    });
+
+    await this.audit.record({
+      action: 'inventory.receive',
+      entityType: 'Batch',
+      entityId: batch.id,
+      before: existing ?? undefined,
+      after: batch,
+    });
+    return batch;
+  }
+
+  /** All lots for a product, soonest-expiry first (the FEFO view). */
+  async listBatches(productId: string) {
+    const product = await this.prisma.scoped.product.findUnique({
+      where: { id: productId },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+
+    return this.prisma.scoped.batch.findMany({
+      where: { productId },
+      orderBy: [{ expiryDate: 'asc' }, { receivedAt: 'asc' }],
+    });
+  }
+
+  /**
+   * On-hand per product (BR-3) with optional low-stock (BR-18) and near-expiry
+   * (BR-14) filters. v1 computes over the full catalog then paginates in memory —
+   * fine at expected per-tenant product counts.
+   */
+  async inventory(dto: QueryInventoryDto) {
+    const page = dto.page ?? 1;
+    const limit = dto.limit ?? 20;
+
+    const products = await this.prisma.scoped.product.findMany({
+      orderBy: { name: 'asc' },
+    });
+    const sums = await this.prisma.scoped.batch.groupBy({
+      by: ['productId'],
+      where: { status: BatchStatus.ACTIVE },
+      _sum: { quantityUnits: true },
+    });
+    const onHandByProduct = new Map(
+      sums.map((s) => [s.productId, s._sum.quantityUnits ?? 0])
+    );
+
+    let nearExpiryIds: Set<string> | null = null;
+    if (dto.nearExpiry) {
+      const cutoff = new Date(
+        this.today().getTime() + (await this.maxNearExpiryDays()) * 86_400_000
+      );
+      const near = await this.prisma.scoped.batch.findMany({
+        where: {
+          status: BatchStatus.ACTIVE,
+          expiryDate: { gte: this.today(), lte: cutoff },
+        },
+        select: { productId: true },
+        distinct: ['productId'],
+      });
+      nearExpiryIds = new Set(near.map((b) => b.productId));
+    }
+
+    let rows = products.map((p) => ({
+      ...p,
+      onHand: onHandByProduct.get(p.id) ?? 0,
+    }));
+    if (dto.lowStock) rows = rows.filter((r) => r.onHand <= r.reorderPoint);
+    if (nearExpiryIds) rows = rows.filter((r) => nearExpiryIds.has(r.id));
+
+    const total = rows.length;
+    const data = rows.slice((page - 1) * limit, (page - 1) * limit + limit);
+    return { data, page, limit, total };
+  }
+
+  /** Immutable ledger query — filter by product/type/dispense/date range. */
+  async movements(dto: QueryMovementsDto) {
+    const page = dto.page ?? 1;
+    const limit = dto.limit ?? 20;
+
+    const where: Prisma.StockMovementWhereInput = {};
+    if (dto.productId) where.productId = dto.productId;
+    if (dto.type) where.type = dto.type;
+    if (dto.dispenseId) where.dispenseId = dto.dispenseId;
+    if (dto.from || dto.to) {
+      const createdAt: Prisma.DateTimeFilter = {};
+      if (dto.from) createdAt.gte = new Date(dto.from);
+      if (dto.to) createdAt.lte = new Date(dto.to);
+      where.createdAt = createdAt;
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.scoped.stockMovement.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.scoped.stockMovement.count({ where }),
+    ]);
+    return { data, page, limit, total };
+  }
+
+  /** Largest configured near-expiry window, or the default when settings are unset. */
+  private async maxNearExpiryDays(): Promise<number> {
+    const settings = await this.prisma.scoped.tenantSettings.findFirst({});
+    const thresholds = settings?.nearExpiryThresholdsDays.length
+      ? settings.nearExpiryThresholdsDays
+      : DEFAULT_NEAR_EXPIRY_DAYS;
+    return Math.max(...thresholds);
+  }
+
+  /** Start of today in UTC. Tenant-timezone-correct dates arrive with the Phase 8 digest. */
+  private today(): Date {
+    const now = new Date();
+    return new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
+  }
+
+  private dateOnly(d: Date): Date {
+    return new Date(
+      Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+    );
+  }
+
+  private sameDate(a: Date, b: Date): boolean {
+    return this.dateOnly(a).getTime() === this.dateOnly(b).getTime();
+  }
+}

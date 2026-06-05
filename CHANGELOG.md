@@ -30,6 +30,15 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 
 ### [Unreleased]
 
+#### 2026-06-06 — Phase 7b: Receiving + inventory reads
+
+- **Inventory module** (`modules/inventory` — will also house dispense/write-off): `POST /products/:id/batches` (receive), `GET /products/:id/batches` (lots, soonest-expiry first), `GET /inventory` (on-hand per product), `GET /movements` (ledger). All open to any authenticated role per BR-8.
+- **Receive (BR-4–6)**: packs→base units via `toBaseUnits` (BR-1/BR-2); rejects past expiry (BR-5, 422) and a lot number re-received with a different expiry (BR-6, 422); otherwise upserts the `(product, batchNumber)` lot (tops up + reactivates a depleted lot) and writes a `RECEIVE` movement atomically in one transaction. Audited (`inventory.receive`, before→after).
+- **`GET /inventory`**: on-hand via a single `groupBy` over `ACTIVE` batches (BR-3); `?lowStock` = on-hand ≤ reorderPoint (BR-18), `?nearExpiry` = has an `ACTIVE` batch within the largest configured window (BR-14, falls back to `[90,60,30]` until settings ship in Phase 8). Paginated `{ data, page, limit, total }`.
+- **`GET /movements`**: immutable ledger, filterable by `?productId`/`?type`/`?dispenseId`/`?from`/`?to`, newest first, paginated.
+- **Tests**: BR-1/BR-2 conversion + BR-5/BR-6 receive validation — 5 new (13 total). Self-verified: `tsc`, `eslint`, `jest` all clean.
+- Notes: "today" is computed in UTC for now (tenant-timezone-correct dates land with the Phase 8 digest); error `code`s (`EXPIRY_IN_PAST`, `BATCH_EXPIRY_CONFLICT`) come with the Phase 9 error model — 7b throws standard Nest 422s.
+
 #### 2026-06-06 — Phase 7a: Catalog (products)
 
 - **Products module**: `POST /products` + `PATCH /products/:id` (ADMIN/MANAGER), `GET /products` (paginated search via `?q`/`?isActive`, `{ data, page, limit, total }`) and `GET /products/:id` (detail + derived on-hand). All tenant-scoped via `prisma.scoped`.
