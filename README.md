@@ -72,20 +72,21 @@ pharmacy-fefo/
 
 ## Documentation index
 
-| Doc                                              | Purpose                                            |
-| ------------------------------------------------ | -------------------------------------------------- |
-| [CLAUDE.md](CLAUDE.md)                           | Normative rules for working in this repo           |
-| [CHANGELOG.md](CHANGELOG.md)                     | Phased, dated plan & history                       |
-| [docs/DISCOVERY.md](docs/DISCOVERY.md)           | Requirements & decision log (source of truth)      |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)     | Architecture, modules, multi-tenancy, request flow |
-| [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md)     | Entities, relationships, ERD, invariants           |
-| [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | FEFO, expiry, reorder, settings, audit rules       |
-| [docs/SLA.md](docs/SLA.md)                       | Service levels & non-functional targets            |
-| [docs/API.md](docs/API.md)                       | REST endpoint catalogue                            |
-| [docs/OPENAPI.yaml](docs/OPENAPI.yaml)           | Machine-readable API contract (starter)            |
-| [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md)           | Local setup, run, test, contribute                 |
-| [docs/MANUAL.md](docs/MANUAL.md)                 | Operations runbook (jobs, alerts, admin tasks)     |
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md)         | End-user guide per role                            |
+| Doc                                                      | Purpose                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| [CLAUDE.md](CLAUDE.md)                                   | Normative rules for working in this repo                        |
+| [CHANGELOG.md](CHANGELOG.md)                             | Phased, dated plan & history                                    |
+| [docs/DISCOVERY.md](docs/DISCOVERY.md)                   | Requirements & decision log (source of truth)                   |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)             | Architecture, modules, multi-tenancy, request flow              |
+| [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md)             | Entities, relationships, ERD, invariants                        |
+| [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md)         | FEFO, expiry, reorder, settings, audit rules                    |
+| [docs/SLA.md](docs/SLA.md)                               | Service levels & non-functional targets                         |
+| [docs/API.md](docs/API.md)                               | REST endpoint catalogue                                         |
+| [docs/OPENAPI.yaml](docs/OPENAPI.yaml)                   | Machine-readable API contract (starter)                         |
+| [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md)                   | Local setup, run, test, contribute                              |
+| [docs/MANUAL.md](docs/MANUAL.md)                         | Operations runbook (jobs, alerts, admin tasks)                  |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md)                 | End-user guide per role                                         |
+| [docs/FUTURE_DISCUSSIONS.md](docs/FUTURE_DISCUSSIONS.md) | Parking lot for deferred topics (e.g. JWT revocation evolution) |
 
 ---
 

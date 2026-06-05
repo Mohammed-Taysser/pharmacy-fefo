@@ -155,31 +155,32 @@ hardware POS/printer drivers · native mobile app · loyalty programs.
 
 _(filled as answers come in — single source of truth before build)_
 
-| Date       | Question             | Decision                                                                               |
-| ---------- | -------------------- | -------------------------------------------------------------------------------------- |
-| 2026-06-05 | Project selected     | B1 Pharmacy stock & dispensing (FEFO + expiry)                                         |
-| 2026-06-05 | Backend stack        | NestJS + Prisma                                                                        |
-| 2026-06-05 | v1 scope             | Core: stock + FEFO + expiry/low-stock alerts                                           |
-| 2026-06-05 | Frontend             | API-first, no UI yet (UI is a later phase)                                             |
-| 2026-06-05 | Tenancy              | Multi-tenant SaaS (tenant isolation cross-cutting)                                     |
-| 2026-06-05 | FEFO policy          | Strict + hard-block expired (no override in v1)                                        |
-| 2026-06-05 | Expiry thresholds    | Configurable per-tenant setting (default 90/60/30)                                     |
-| 2026-06-05 | Alert delivery       | Daily digest (default 08:00 local) — email + in-app                                    |
-| 2026-06-05 | Roles                | Admin, Pharmacy Manager, Pharmacist                                                    |
-| 2026-06-05 | Settings             | Typed per-tenant settings store (extensible)                                           |
-| 2026-06-05 | Tenant onboarding    | Self-service signup; first user = Admin; users invited                                 |
-| 2026-06-05 | Validation           | class-validator + class-transformer                                                    |
-| 2026-06-05 | Stock movements (v1) | Receive, Dispense, Write-off                                                           |
-| 2026-06-05 | Audit                | Full audit log (who/when/what + before→after)                                          |
-| 2026-06-05 | Unit model           | Pack + loose units, partial-pack dispensing                                            |
-| 2026-06-05 | Testing              | Jest + Supertest (domain unit + e2e)                                                   |
-| 2026-06-05 | Ops                  | Docker Compose (local) + GitHub Actions CI                                             |
-| 2026-06-05 | Localization         | English only, i18n-ready                                                               |
-| 2026-06-05 | §10 defaults         | ✅ CONFIRMED ("go") — name=`pharmacy-fefo`, scale=proposed, SLA=best-effort/documented |
-| 2026-06-05 | Discovery            | ✅ COMPLETE — documentation phase started                                              |
-| 2026-06-05 | Repo shape           | Monorepo (pnpm workspaces): backend + frontend + packages/shared                       |
-| 2026-06-05 | Tooling              | ESLint(flat)+Prettier+Husky+lint-staged+commitlint; eslint-plugin-boundaries           |
-| 2026-06-05 | Git workflow         | Conventional Commits, one commit per change; CLAUDE.md + CHANGELOG.md added            |
+| Date       | Question             | Decision                                                                                        |
+| ---------- | -------------------- | ----------------------------------------------------------------------------------------------- |
+| 2026-06-05 | Project selected     | B1 Pharmacy stock & dispensing (FEFO + expiry)                                                  |
+| 2026-06-05 | Backend stack        | NestJS + Prisma                                                                                 |
+| 2026-06-05 | v1 scope             | Core: stock + FEFO + expiry/low-stock alerts                                                    |
+| 2026-06-05 | Frontend             | API-first, no UI yet (UI is a later phase)                                                      |
+| 2026-06-05 | Tenancy              | Multi-tenant SaaS (tenant isolation cross-cutting)                                              |
+| 2026-06-05 | FEFO policy          | Strict + hard-block expired (no override in v1)                                                 |
+| 2026-06-05 | Expiry thresholds    | Configurable per-tenant setting (default 90/60/30)                                              |
+| 2026-06-05 | Alert delivery       | Daily digest (default 08:00 local) — email + in-app                                             |
+| 2026-06-05 | Roles                | Admin, Pharmacy Manager, Pharmacist                                                             |
+| 2026-06-05 | Settings             | Typed per-tenant settings store (extensible)                                                    |
+| 2026-06-05 | Tenant onboarding    | Self-service signup; first user = Admin; users invited                                          |
+| 2026-06-05 | Validation           | class-validator + class-transformer                                                             |
+| 2026-06-05 | Stock movements (v1) | Receive, Dispense, Write-off                                                                    |
+| 2026-06-05 | Audit                | Full audit log (who/when/what + before→after)                                                   |
+| 2026-06-05 | Unit model           | Pack + loose units, partial-pack dispensing                                                     |
+| 2026-06-05 | Testing              | Jest + Supertest (domain unit + e2e)                                                            |
+| 2026-06-05 | Ops                  | Docker Compose (local) + GitHub Actions CI                                                      |
+| 2026-06-05 | Localization         | English only, i18n-ready                                                                        |
+| 2026-06-05 | §10 defaults         | ✅ CONFIRMED ("go") — name=`pharmacy-fefo`, scale=proposed, SLA=best-effort/documented          |
+| 2026-06-05 | Discovery            | ✅ COMPLETE — documentation phase started                                                       |
+| 2026-06-05 | Repo shape           | Monorepo (pnpm workspaces): backend + frontend + packages/shared                                |
+| 2026-06-05 | Tooling              | ESLint(flat)+Prettier+Husky+lint-staged+commitlint; eslint-plugin-boundaries                    |
+| 2026-06-05 | Git workflow         | Conventional Commits, one commit per change; CLAUDE.md + CHANGELOG.md added                     |
+| 2026-06-05 | JWT revocation       | Keep RefreshToken table (per-session revoke + rotation); token versioning considered & declined |
 
 ---
 
