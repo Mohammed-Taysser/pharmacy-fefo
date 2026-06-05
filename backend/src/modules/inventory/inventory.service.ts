@@ -17,6 +17,7 @@ import { DispenseDto } from './dto/dispense.dto';
 import { QueryInventoryDto } from './dto/query-inventory.dto';
 import { QueryMovementsDto } from './dto/query-movements.dto';
 import { ReceiveBatchDto, ReceiveUnit } from './dto/receive-batch.dto';
+import { WriteOffDto } from './dto/write-off.dto';
 import { AllocatableBatch, planFefo } from './fefo';
 
 export interface DispenseResult {
@@ -225,6 +226,81 @@ export class InventoryService {
         units: a.units,
       })),
     };
+  }
+
+  /**
+   * BR-16: write off expired/damaged stock from a single lot. Requires a reason,
+   * is allowed on `ACTIVE` or `QUARANTINED` lots, decrements under a row lock so
+   * stock can't go negative, and depletes a lot that hits zero (BR-12).
+   */
+  async writeOff(user: AuthUser, dto: WriteOffDto) {
+    // BR-16: a reason is mandatory.
+    if (!dto.reason?.trim()) {
+      throw new DomainException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'REASON_REQUIRED',
+        'A reason is required for a write-off'
+      );
+    }
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          productId: string;
+          quantityUnits: number;
+          status: BatchStatus;
+        }[]
+      >`
+        SELECT id, "productId", "quantityUnits", status
+        FROM "Batch"
+        WHERE id = ${dto.batchId} AND "tenantId" = ${user.tenantId}
+        FOR UPDATE
+      `;
+      const locked = rows[0];
+      if (!locked) throw new NotFoundException('Batch not found');
+      // BR-16: only ACTIVE/QUARANTINED lots hold writable stock.
+      if (locked.status === BatchStatus.DEPLETED) {
+        throw new UnprocessableEntityException(
+          'Batch is depleted and cannot be written off'
+        );
+      }
+      if (dto.quantityUnits > locked.quantityUnits) {
+        throw new UnprocessableEntityException(
+          'Write-off quantity exceeds the batch on-hand'
+        );
+      }
+
+      const newQty = locked.quantityUnits - dto.quantityUnits;
+      const updated = await tx.batch.update({
+        where: { id: dto.batchId },
+        data: {
+          quantityUnits: newQty,
+          status: newQty === 0 ? BatchStatus.DEPLETED : undefined, // BR-12
+        },
+      });
+      await tx.stockMovement.create({
+        data: {
+          tenantId: user.tenantId,
+          productId: updated.productId,
+          batchId: updated.id,
+          type: MovementType.WRITE_OFF,
+          quantityUnits: dto.quantityUnits,
+          reason: dto.reason,
+          actorUserId: user.userId,
+        },
+      });
+      return { before: locked, after: updated };
+    });
+
+    await this.audit.record({
+      action: 'inventory.write_off',
+      entityType: 'Batch',
+      entityId: dto.batchId,
+      before: result.before,
+      after: result.after,
+    });
+    return result.after;
   }
 
   /** All lots for a product, soonest-expiry first (the FEFO view). */

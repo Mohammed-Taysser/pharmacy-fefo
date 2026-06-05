@@ -16,7 +16,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
 | 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
 | 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension, users & invites                          | ✅ Done            | 2026-06-06 |
-| 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | 🚧 In progress     | 2026-06-06 |
+| 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ✅ Done            | 2026-06-06 |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned         | —          |
 | 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ⏳ Planned         | —          |
 | 10    | Frontend (React UI in `frontend/` workspace)                                                          | ⏳ Planned (later) | —          |
@@ -29,6 +29,12 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-06 — Phase 7d: Write-offs — completes Phase 7
+
+- **`POST /write-offs`** (`{ batchId, quantityUnits, reason }`, ADMIN/MANAGER per BR-8): removes stock from a single lot with a mandatory reason.
+- **BR-16**: reason required → `422 REASON_REQUIRED` (`DomainException`); allowed only on `ACTIVE`/`QUARANTINED` lots (depleted → 422); over-quantity → 422. Decrements under a `SELECT … FOR UPDATE` row lock so stock can't go negative; a lot hitting zero → `DEPLETED` (BR-12). Writes a `WRITE_OFF` movement carrying the reason; audited (`inventory.write_off`, before→after).
+- **Tests**: BR-16 reason guard (blank + missing) — 2 new (21 total). Self-verified: `tsc`, `eslint`, `jest` all clean. ✅ Phase 7 (catalog, receiving, FEFO dispense, write-offs, ledger) complete.
 
 #### 2026-06-06 — Phase 7c: FEFO dispense engine
 

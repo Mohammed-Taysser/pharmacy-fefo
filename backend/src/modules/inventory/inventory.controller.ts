@@ -9,16 +9,19 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 
 import {
   AuthUser,
   CurrentUser,
 } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
 
 import { DispenseDto } from './dto/dispense.dto';
 import { QueryInventoryDto } from './dto/query-inventory.dto';
 import { QueryMovementsDto } from './dto/query-movements.dto';
 import { ReceiveBatchDto } from './dto/receive-batch.dto';
+import { WriteOffDto } from './dto/write-off.dto';
 import { InventoryService } from './inventory.service';
 
 @ApiBearerAuth()
@@ -47,6 +50,13 @@ export class InventoryController {
   @HttpCode(HttpStatus.OK)
   dispense(@CurrentUser() user: AuthUser, @Body() dto: DispenseDto) {
     return this.inventory.dispense(user, dto);
+  }
+
+  /** Write-off — destructive, gated to ADMIN/MANAGER (BR-8). */
+  @Roles(Role.ADMIN, Role.MANAGER)
+  @Post('write-offs')
+  writeOff(@CurrentUser() user: AuthUser, @Body() dto: WriteOffDto) {
+    return this.inventory.writeOff(user, dto);
   }
 
   @Get('inventory')

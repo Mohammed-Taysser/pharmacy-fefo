@@ -121,3 +121,37 @@ describe('InventoryService.dispense', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('InventoryService.writeOff', () => {
+  // The reason guard (BR-16) runs before any DB access; the locked-row checks
+  // (depleted lot, over-quantity) are DB-level and covered by Phase 9 e2e.
+  const makeService = () => {
+    const prisma = {} as unknown as PrismaService;
+    const audit = { record: jest.fn() } as unknown as AuditService;
+    return new InventoryService(prisma, audit);
+  };
+
+  it('rejects a blank reason with REASON_REQUIRED (BR-16)', async () => {
+    const service = makeService();
+    expect.assertions(2);
+    try {
+      await service.writeOff(actor, {
+        batchId: 'b1',
+        quantityUnits: 5,
+        reason: '   ',
+      });
+    } catch (err) {
+      expect(err).toBeInstanceOf(DomainException);
+      expect((err as DomainException).getResponse()).toMatchObject({
+        code: 'REASON_REQUIRED',
+      });
+    }
+  });
+
+  it('rejects a missing reason (BR-16)', async () => {
+    const service = makeService();
+    await expect(
+      service.writeOff(actor, { batchId: 'b1', quantityUnits: 5 })
+    ).rejects.toBeInstanceOf(DomainException);
+  });
+});
