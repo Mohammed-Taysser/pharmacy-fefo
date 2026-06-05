@@ -1,0 +1,404 @@
+openapi: 3.0.3
+info:
+  title: pharmacy-fefo API
+  version: 0.1.0
+  description: >
+    Multi-tenant pharmacy stock & dispensing API. Core: batch/lot inventory with strict
+    First-Expiry-First-Out dispensing, expiry & low-stock alerts, per-tenant settings.
+    STARTER CONTRACT — representative subset; grows alongside implementation.
+    See API.md and BUSINESS_RULES.md.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local
+tags:
+  - name: Auth
+  - name: Settings
+  - name: Catalog
+  - name: Inventory
+  - name: Alerts
+  - name: Notifications
+  - name: System
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Liveness/readiness
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  db: { type: string, example: up }
+                  redis: { type: string, example: up }
+
+  /auth/signup:
+    post:
+      tags: [Auth]
+      summary: Create tenant + first admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignupRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+
+  /settings:
+    get:
+      tags: [Settings]
+      summary: Read tenant settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TenantSettings" }
+    patch:
+      tags: [Settings]
+      summary: Update tenant settings (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantSettings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TenantSettings" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /products:
+    get:
+      tags: [Catalog]
+      summary: List products
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Product" }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  total: { type: integer }
+    post:
+      tags: [Catalog]
+      summary: Create product (MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductCreate" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+
+  /products/{id}/batches:
+    post:
+      tags: [Inventory]
+      summary: Receive stock as a batch (PHARMACIST)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReceiveRequest" }
+      responses:
+        "201":
+          description: Received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Batch" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /dispense:
+    post:
+      tags: [Inventory]
+      summary: FEFO dispense
+      parameters:
+        - { in: header, name: Idempotency-Key, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DispenseRequest" }
+      responses:
+        "200":
+          description: Dispensed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DispenseResult" }
+        "409":
+          description: Insufficient stock or inactive product
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /write-offs:
+    post:
+      tags: [Inventory]
+      summary: Write off stock (MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WriteOffRequest" }
+      responses:
+        "201": { description: Written off }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /alerts/preview:
+    get:
+      tags: [Alerts]
+      summary: On-demand near-expiry + low-stock findings (ADMIN/MANAGER)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertPreview" }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List own notifications
+      parameters:
+        - { in: query, name: unread, schema: { type: boolean } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Notification" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationError:
+      description: Business-rule / validation violation
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 422 }
+        code: { type: string, example: EXPIRY_IN_PAST }
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
+    SignupRequest:
+      type: object
+      required: [pharmacyName, fullName, email, password]
+      properties:
+        pharmacyName: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 8 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    TokenPair:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, example: 900 }
+    TenantSettings:
+      type: object
+      properties:
+        nearExpiryThresholdsDays:
+          type: array
+          items: { type: integer, minimum: 1 }
+          example: [90, 60, 30]
+        lowStockEnabled: { type: boolean, default: true }
+        digestSendHour: { type: integer, minimum: 0, maximum: 23, default: 8 }
+        timezone: { type: string, example: Africa/Cairo }
+        autoQuarantineExpired: { type: boolean, default: true }
+    ProductForm:
+      type: string
+      enum: [TABLET, CAPSULE, SYRUP, INJECTION, CREAM, DROPS, OTHER]
+    ProductCreate:
+      type: object
+      required: [name, form, unitsPerPack, reorderPoint]
+      properties:
+        name: { type: string }
+        genericName: { type: string }
+        brand: { type: string }
+        form: { $ref: "#/components/schemas/ProductForm" }
+        strength: { type: string, example: 500mg }
+        barcode: { type: string }
+        atcCode: { type: string }
+        unitsPerPack: { type: integer, minimum: 1 }
+        reorderPoint: { type: integer, minimum: 0 }
+    Product:
+      allOf:
+        - $ref: "#/components/schemas/ProductCreate"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            isActive: { type: boolean }
+            onHandUnits: { type: integer }
+    ReceiveRequest:
+      type: object
+      required: [batchNumber, expiryDate, quantity, unit]
+      properties:
+        batchNumber: { type: string }
+        expiryDate: { type: string, format: date }
+        quantity: { type: integer, minimum: 1 }
+        unit: { type: string, enum: [UNIT, PACK] }
+        costPrice: { type: number }
+        supplierName: { type: string }
+    Batch:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        batchNumber: { type: string }
+        expiryDate: { type: string, format: date }
+        quantityUnits: { type: integer }
+        status: { type: string, enum: [ACTIVE, QUARANTINED, DEPLETED] }
+    DispenseRequest:
+      type: object
+      required: [productId, quantity, unit]
+      properties:
+        productId: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 1 }
+        unit: { type: string, enum: [UNIT, PACK] }
+    DispenseResult:
+      type: object
+      properties:
+        dispenseId: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        requestedUnits: { type: integer }
+        allocations:
+          type: array
+          items:
+            type: object
+            properties:
+              batchId: { type: string, format: uuid }
+              batchNumber: { type: string }
+              expiryDate: { type: string, format: date }
+              units: { type: integer }
+    WriteOffRequest:
+      type: object
+      required: [batchId, quantityUnits, reason]
+      properties:
+        batchId: { type: string, format: uuid }
+        quantityUnits: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 1 }
+    AlertPreview:
+      type: object
+      properties:
+        nearExpiry:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: string, format: uuid }
+              batchId: { type: string, format: uuid }
+              expiryDate: { type: string, format: date }
+              daysToExpiry: { type: integer }
+              quantityUnits: { type: integer }
+        lowStock:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: string, format: uuid }
+              onHandUnits: { type: integer }
+              reorderPoint: { type: integer }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [NEAR_EXPIRY, LOW_STOCK, SYSTEM] }
+        title: { type: string }
+        body: { type: string }
+        data: { type: object, additionalProperties: true }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
