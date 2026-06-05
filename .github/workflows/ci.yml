@@ -28,5 +28,41 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
 
-  # NOTE: a `test` job with Postgres + Redis service containers is added in Phase 5,
-  # once the backend (and its e2e suite) exists.
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: pharmacy_fefo_test
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U app -d pharmacy_fefo_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - '6379:6379'
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://app:app@localhost:5432/pharmacy_fefo_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pharmacy-fefo/backend prisma:generate
+      - run: pnpm -r test

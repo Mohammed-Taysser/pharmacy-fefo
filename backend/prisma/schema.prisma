@@ -1,0 +1,224 @@
+// Pharmacy FEFO — data model. Mirrors docs/DOMAIN_MODEL.md.
+// Quantities are in BASE UNITS; money is Decimal. All tenant-scoped uniqueness is (tenantId, ...).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  PHARMACIST
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ProductForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  CREAM
+  DROPS
+  OTHER
+}
+
+enum BatchStatus {
+  ACTIVE
+  QUARANTINED
+  DEPLETED
+}
+
+enum MovementType {
+  RECEIVE
+  DISPENSE
+  WRITE_OFF
+}
+
+enum NotificationType {
+  NEAR_EXPIRY
+  LOW_STOCK
+  SYSTEM
+}
+
+model Tenant {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users         User[]
+  invites       Invite[]
+  settings      TenantSettings?
+  products      Product[]
+  batches       Batch[]
+  movements     StockMovement[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
+model User {
+  id           String     @id @default(uuid())
+  tenantId     String
+  email        String
+  passwordHash String
+  fullName     String
+  role         Role       @default(PHARMACIST)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  tenant        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  movements     StockMovement[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+model Invite {
+  id         String    @id @default(uuid())
+  tenantId   String
+  email      String
+  role       Role
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model TenantSettings {
+  tenantId                 String   @id
+  nearExpiryThresholdsDays Int[]    @default([90, 60, 30])
+  lowStockEnabled          Boolean  @default(true)
+  digestSendHour           Int      @default(8)
+  timezone                 String   @default("UTC")
+  autoQuarantineExpired    Boolean  @default(true)
+  updatedAt                DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Product {
+  id           String      @id @default(uuid())
+  tenantId     String
+  name         String
+  genericName  String?
+  brand        String?
+  form         ProductForm
+  strength     String?
+  barcode      String?
+  atcCode      String?
+  unitsPerPack Int         @default(1)
+  reorderPoint Int         @default(0)
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  batches   Batch[]
+  movements StockMovement[]
+
+  @@unique([tenantId, barcode])
+  @@index([tenantId, isActive])
+}
+
+model Batch {
+  id            String      @id @default(uuid())
+  tenantId      String
+  productId     String
+  batchNumber   String
+  expiryDate    DateTime    @db.Date
+  quantityUnits Int         @default(0)
+  costPrice     Decimal     @default(0) @db.Decimal(12, 2)
+  supplierName  String?
+  receivedAt    DateTime    @default(now())
+  status        BatchStatus @default(ACTIVE)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+
+  @@unique([tenantId, productId, batchNumber])
+  // Primary FEFO query: candidate batches for a product, soonest-expiry first.
+  @@index([tenantId, productId, status, expiryDate])
+}
+
+model StockMovement {
+  id            String       @id @default(uuid())
+  tenantId      String
+  productId     String
+  batchId       String
+  type          MovementType
+  quantityUnits Int
+  reason        String?
+  dispenseId    String? // correlates the multiple batch rows of one dispense
+  actorUserId   String
+  createdAt     DateTime     @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batch   Batch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  actor   User    @relation(fields: [actorUserId], references: [id])
+
+  @@index([tenantId, productId, type])
+  @@index([tenantId, dispenseId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  tenantId  String
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, readAt])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String
+  before      Json?
+  after       Json?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actor  User?  @relation(fields: [actorUserId], references: [id])
+
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, action])
+}
