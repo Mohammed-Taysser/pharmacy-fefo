@@ -6,6 +6,7 @@ import { Role } from '@prisma/client';
 
 import { AuditService } from '../../common/audit/audit.service';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { DomainException } from '../../common/errors/domain.exception';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 
 import { ReceiveUnit } from './dto/receive-batch.dto';
@@ -84,6 +85,39 @@ describe('InventoryService.receive', () => {
         expiryDate: '2031-01-01',
         quantity: 10,
       })
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('InventoryService.dispense', () => {
+  // Only the pre-transaction guards are unit-tested here; the FEFO allocation +
+  // FOR UPDATE locking (BR-7..12) are covered by planFefo's tests and Phase 9 e2e.
+  const makeService = (product: unknown) => {
+    const findUnique = jest.fn().mockResolvedValue(product);
+    const prisma = {
+      scoped: { product: { findUnique } },
+    } as unknown as PrismaService;
+    const audit = { record: jest.fn() } as unknown as AuditService;
+    return new InventoryService(prisma, audit);
+  };
+
+  it('rejects an inactive product with PRODUCT_INACTIVE (BR-13)', async () => {
+    const service = makeService({ id: 'p1', isActive: false, unitsPerPack: 1 });
+    expect.assertions(2);
+    try {
+      await service.dispense(actor, { productId: 'p1', quantity: 10 });
+    } catch (err) {
+      expect(err).toBeInstanceOf(DomainException);
+      expect((err as DomainException).getResponse()).toMatchObject({
+        code: 'PRODUCT_INACTIVE',
+      });
+    }
+  });
+
+  it('throws NotFound when the product does not exist', async () => {
+    const service = makeService(null);
+    await expect(
+      service.dispense(actor, { productId: 'x', quantity: 1 })
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

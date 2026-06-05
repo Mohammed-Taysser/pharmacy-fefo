@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto';
+
 import {
+  HttpStatus,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -7,11 +10,26 @@ import { BatchStatus, MovementType, Prisma } from '@prisma/client';
 
 import { AuditService } from '../../common/audit/audit.service';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { DomainException } from '../../common/errors/domain.exception';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 
+import { DispenseDto } from './dto/dispense.dto';
 import { QueryInventoryDto } from './dto/query-inventory.dto';
 import { QueryMovementsDto } from './dto/query-movements.dto';
 import { ReceiveBatchDto, ReceiveUnit } from './dto/receive-batch.dto';
+import { AllocatableBatch, planFefo } from './fefo';
+
+export interface DispenseResult {
+  dispenseId: string;
+  productId: string;
+  requestedUnits: number;
+  allocations: {
+    batchId: string;
+    batchNumber: string;
+    expiryDate: string;
+    units: number;
+  }[];
+}
 
 /** Fallback when a tenant has no TenantSettings row yet (settings land in Phase 8). */
 const DEFAULT_NEAR_EXPIRY_DAYS = [90, 60, 30];
@@ -109,6 +127,104 @@ export class InventoryService {
       after: batch,
     });
     return batch;
+  }
+
+  /**
+   * BR-7..13: FEFO dispense. Locks eligible lots `FOR UPDATE` (BR-8/BR-11),
+   * allocates soonest-expiry first across one or more batches (BR-7/BR-10),
+   * rejects atomically if eligible stock is short (BR-9), depletes emptied lots
+   * (BR-12), and writes one `DISPENSE` movement per batch sharing a `dispenseId`.
+   */
+  async dispense(user: AuthUser, dto: DispenseDto): Promise<DispenseResult> {
+    const product = await this.prisma.scoped.product.findUnique({
+      where: { id: dto.productId },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    // BR-13: inactive products cannot be dispensed.
+    if (!product.isActive) {
+      throw new DomainException(
+        HttpStatus.CONFLICT,
+        'PRODUCT_INACTIVE',
+        'Product is inactive and cannot be dispensed'
+      );
+    }
+
+    const unit = dto.unit ?? ReceiveUnit.UNIT;
+    const requestedUnits = toBaseUnits(
+      dto.quantity,
+      unit,
+      product.unitsPerPack
+    );
+    const dispenseId = randomUUID();
+    const today = this.todayIso();
+
+    const allocations = await this.prisma.$transaction(async (tx) => {
+      // BR-8/BR-11: lock ACTIVE, non-expired lots in FEFO order before reading on-hand.
+      const locked = await tx.$queryRaw<AllocatableBatch[]>`
+        SELECT id, "batchNumber", "expiryDate", "quantityUnits"
+        FROM "Batch"
+        WHERE "tenantId" = ${user.tenantId}
+          AND "productId" = ${dto.productId}
+          AND status = 'ACTIVE'
+          AND "expiryDate" >= ${today}::date
+        ORDER BY "expiryDate" ASC, "receivedAt" ASC, id ASC
+        FOR UPDATE
+      `;
+
+      const plan = planFefo(locked, requestedUnits);
+      // BR-9: no oversell — reject the whole dispense, decrement nothing.
+      if (plan.shortfall > 0) {
+        throw new DomainException(
+          HttpStatus.CONFLICT,
+          'INSUFFICIENT_STOCK',
+          'Insufficient eligible stock to fulfil this dispense'
+        );
+      }
+
+      for (const alloc of plan.allocations) {
+        const batch = locked.find((b) => b.id === alloc.batchId);
+        const newQty = (batch?.quantityUnits ?? 0) - alloc.units;
+        await tx.batch.update({
+          where: { id: alloc.batchId },
+          data: {
+            quantityUnits: newQty,
+            // BR-12: a lot that hits zero is depleted.
+            status: newQty === 0 ? BatchStatus.DEPLETED : undefined,
+          },
+        });
+        await tx.stockMovement.create({
+          data: {
+            tenantId: user.tenantId,
+            productId: dto.productId,
+            batchId: alloc.batchId,
+            type: MovementType.DISPENSE,
+            quantityUnits: alloc.units,
+            actorUserId: user.userId,
+            dispenseId,
+          },
+        });
+      }
+      return plan.allocations;
+    });
+
+    await this.audit.record({
+      action: 'inventory.dispense',
+      entityType: 'Product',
+      entityId: dto.productId,
+      after: { dispenseId, requestedUnits, allocations },
+    });
+
+    return {
+      dispenseId,
+      productId: dto.productId,
+      requestedUnits,
+      allocations: allocations.map((a) => ({
+        batchId: a.batchId,
+        batchNumber: a.batchNumber,
+        expiryDate: a.expiryDate.toISOString().slice(0, 10),
+        units: a.units,
+      })),
+    };
   }
 
   /** All lots for a product, soonest-expiry first (the FEFO view). */
@@ -216,6 +332,11 @@ export class InventoryService {
     return new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
     );
+  }
+
+  /** Today as `YYYY-MM-DD` for the FEFO eligibility cutoff (BR-8). */
+  private todayIso(): string {
+    return this.today().toISOString().slice(0, 10);
   }
 
   private dateOnly(d: Date): Date {

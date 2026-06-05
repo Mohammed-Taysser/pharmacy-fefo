@@ -30,6 +30,15 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 
 ### [Unreleased]
 
+#### 2026-06-06 — Phase 7c: FEFO dispense engine
+
+- **`POST /dispense`** (`{ productId, quantity, unit }`, any authenticated role): the core FEFO engine. Returns `{ dispenseId, productId, requestedUnits, allocations[] }`.
+- **Pure allocator** [`fefo.ts`](backend/src/modules/inventory/fefo.ts) `planFefo`: greedily allocates soonest-expiry-first across batches (BR-7), spanning multiple lots (BR-10), reporting any `shortfall` (BR-9). No framework deps — fully unit-tested.
+- **Locking transaction** (BR-8/BR-11): a `SELECT … FOR UPDATE` raw query locks `ACTIVE`, non-expired lots in FEFO order (`expiryDate, receivedAt, id`) before reading on-hand, so concurrent dispenses can't oversell. Short stock → `409 INSUFFICIENT_STOCK`, nothing decremented (BR-9). Each consumed lot gets one `DISPENSE` movement sharing a `dispenseId` (BR-10); a lot hitting zero → `DEPLETED` (BR-12). Audited (`inventory.dispense`).
+- **Inactive products** rejected with `409 PRODUCT_INACTIVE` (BR-13).
+- **Error model foundation**: new [`DomainException`](backend/src/common/errors/domain.exception.ts) carries a machine-readable `code` in a problem-shape body (`{ statusCode, code, message }`) — first use of the docs §6 error model (generalised across all errors in Phase 9).
+- **Tests**: `planFefo` BR-7/9/10 worked example + edge cases, plus dispense BR-13 guard — 6 new (19 total). Self-verified: `tsc`, `eslint`, `jest` all clean. (BR-11 locking + BR-12 depletion are DB-level — covered by Phase 9 e2e.)
+
 #### 2026-06-06 — Phase 7b: Receiving + inventory reads
 
 - **Inventory module** (`modules/inventory` — will also house dispense/write-off): `POST /products/:id/batches` (receive), `GET /products/:id/batches` (lots, soonest-expiry first), `GET /inventory` (on-hand per product), `GET /movements` (ledger). All open to any authenticated role per BR-8.

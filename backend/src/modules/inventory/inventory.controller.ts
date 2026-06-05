@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import {
@@ -6,6 +15,7 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.decorator';
 
+import { DispenseDto } from './dto/dispense.dto';
 import { QueryInventoryDto } from './dto/query-inventory.dto';
 import { QueryMovementsDto } from './dto/query-movements.dto';
 import { ReceiveBatchDto } from './dto/receive-batch.dto';
@@ -30,6 +40,13 @@ export class InventoryController {
   @Get('products/:id/batches')
   listBatches(@Param('id') id: string) {
     return this.inventory.listBatches(id);
+  }
+
+  /** FEFO dispense — any authenticated role (BR-8). */
+  @Post('dispense')
+  @HttpCode(HttpStatus.OK)
+  dispense(@CurrentUser() user: AuthUser, @Body() dto: DispenseDto) {
+    return this.inventory.dispense(user, dto);
   }
 
   @Get('inventory')
