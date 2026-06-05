@@ -17,13 +17,14 @@ Source of truth for scope & decisions: **[docs/DISCOVERY.md](docs/DISCOVERY.md)*
    If a change needs a new decision, record it in DISCOVERY §9 decision log first.
 2. **Phases are tracked.** Every unit of work belongs to a phase in
    [CHANGELOG.md](CHANGELOG.md). Update the changelog (with a date) as part of the change.
-3. **One change = one commit.** Commit every change with a **Conventional Commit** message
-   (enforced by commitlint). Keep commits small and logical.
+3. **One change = one commit — but never commit automatically.** Claude **prepares** the
+   **Conventional Commit** message (enforced by commitlint) and the **user runs the commit** after
+   verifying things work. **Never** add a `Co-Authored-By:` line or any AI/tool attribution trailer.
 4. **Keep docs in sync.** If behaviour changes, update the matching doc in the same commit/PR.
 
 ## 2. Repository shape — MONOREPO (yarn workspaces)
 
-```
+```text
 pharmacy-fefo/              # repo root
   package.json             # workspaces: ["backend", "frontend", "packages/*"]
   docker-compose.yml       # postgres + redis (+ mailpit)
@@ -97,7 +98,10 @@ Every `BR-*` rule should have at least one test that references its ID.
 `docs(spec): add SLA targets`, `chore(ci): add lint workflow`. Types: feat, fix, docs, chore,
 refactor, test, perf, build, ci. Reference `BR-*` in the body when implementing a rule.
 
+**No trailers, ever:** never append `Co-Authored-By` or any AI/tool attribution. Claude only
+**prepares** the message; the **user** runs `git commit` once satisfied — Claude never commits.
+
 ## 9. Definition of done (per change)
 
 Code + tests pass · lint/format clean · docs updated · CHANGELOG.md entry added (dated) ·
-Conventional Commit made · business invariants (§5) preserved.
+**Conventional Commit message prepared for the user to commit** · business invariants (§5) preserved.

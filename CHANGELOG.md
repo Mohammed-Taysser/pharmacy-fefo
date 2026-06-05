@@ -37,7 +37,9 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
   `frontend/` (React, later) + `packages/shared`. Both API and UI live in one repo.
 - **Decision: tooling** = ESLint (flat) + Prettier + Husky + lint-staged + commitlint
   (Conventional Commits), `eslint-plugin-boundaries` for layer enforcement (house convention).
-- **Decision: git workflow** = one Conventional Commit per change; history starts on `main`.
+- **Decision: git workflow** = one Conventional Commit per change; **Claude prepares the message
+  but never commits automatically — the user commits after verifying; no `Co-Authored-By`/
+  attribution trailers**; history on `main`.
 - Updated `docs/` (README, ARCHITECTURE, DEV_GUIDE, DISCOVERY) to reflect the monorepo layout.
 - Initialised git history with the documentation set.
 
