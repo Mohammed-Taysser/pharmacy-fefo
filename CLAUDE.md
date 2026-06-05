@@ -22,11 +22,12 @@ Source of truth for scope & decisions: **[docs/DISCOVERY.md](docs/DISCOVERY.md)*
    verifying things work. **Never** add a `Co-Authored-By:` line or any AI/tool attribution trailer.
 4. **Keep docs in sync.** If behaviour changes, update the matching doc in the same commit/PR.
 
-## 2. Repository shape — MONOREPO (yarn workspaces)
+## 2. Repository shape — MONOREPO (pnpm workspaces)
 
 ```text
 pharmacy-fefo/              # repo root
-  package.json             # workspaces: ["backend", "frontend", "packages/*"]
+  package.json             # root scripts + dev tooling
+  pnpm-workspace.yaml      # workspaces: backend, frontend, packages/*
   docker-compose.yml       # postgres + redis (+ mailpit)
   .husky/                  # pre-commit, commit-msg
   commitlint.config.js     # Conventional Commits
@@ -41,8 +42,8 @@ pharmacy-fefo/              # repo root
 
 - **Both API and UI live in this one repo.** "API-first" = build `backend/` first; `frontend/`
   is scaffolded in a later phase but belongs to the monorepo from the start.
-- Package manager: **yarn** (workspaces), matching the house convention.
-- Cross-workspace deps use the workspace/`file:` protocol; shared types go in `packages/shared`.
+- Package manager: **pnpm** (workspaces) via `pnpm-workspace.yaml`, matching the foody repo.
+- Cross-workspace deps use the **`workspace:`** protocol; shared types go in `packages/shared`.
 
 ## 3. Tech stack (don't swap without a decision-log entry)
 

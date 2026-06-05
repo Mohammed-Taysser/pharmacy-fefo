@@ -1,0 +1,10 @@
+{
+  "//": "Editor/tooling project for root-level config files (eslint.config.mjs, commitlint.config.js). Workspaces have their own tsconfig.json.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["*.mjs", "*.js", "*.ts"]
+}

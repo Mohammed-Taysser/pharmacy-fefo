@@ -1,23 +1,23 @@
 # Developer Guide — pharmacy-fefo
 
-> How to set up, run, test, and contribute to this **monorepo** (yarn workspaces). Commands become
+> How to set up, run, test, and contribute to this **monorepo** (pnpm workspaces). Commands become
 > live from **Phase 4** onward (see [CHANGELOG.md](../CHANGELOG.md)). Rules: [CLAUDE.md](../CLAUDE.md).
 > Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Prerequisites
 
-| Tool | Version |
-|---|---|
-| Node.js | ≥ 20 LTS |
-| Yarn | ≥ 1.22 (workspaces) |
-| Docker + Compose | latest |
+| Tool             | Version          |
+| ---------------- | ---------------- |
+| Node.js          | ≥ 20 LTS         |
+| pnpm             | ≥ 9 (workspaces) |
+| Docker + Compose | latest           |
 
 PostgreSQL and Redis run via Docker — no local install needed.
 
 ## 2. Monorepo layout
 
 ```text
-pharmacy-fefo/                 # repo root (yarn workspaces)
+pharmacy-fefo/                 # repo root (pnpm workspaces)
   package.json                 # workspaces: ["backend", "frontend", "packages/*"]
   docker-compose.yml           # postgres + redis (+ mailpit for local email)
   eslint.config.mjs            # shared flat config (extended per workspace)
@@ -34,28 +34,28 @@ pharmacy-fefo/                 # repo root (yarn workspaces)
 ```bash
 git clone <repo> pharmacy-fefo && cd pharmacy-fefo
 docker compose up -d                         # postgres + redis
-yarn install                                 # installs ALL workspaces
+pnpm install                                 # installs ALL workspaces
 cp backend/.env.example backend/.env         # then edit secrets
-yarn workspace @pharmacy-fefo/backend prisma:migrate
-yarn workspace @pharmacy-fefo/backend prisma:seed   # optional demo data
-yarn workspace @pharmacy-fefo/backend start:dev     # http://localhost:3000 ; Swagger /docs
+pnpm --filter @pharmacy-fefo/backend prisma:migrate
+pnpm --filter @pharmacy-fefo/backend prisma:seed   # optional demo data
+pnpm --filter @pharmacy-fefo/backend start:dev     # http://localhost:3000 ; Swagger /docs
 ```
 
-> Husky hooks install automatically via the root `prepare` script on `yarn install`.
+> Husky hooks install automatically via the root `prepare` script on `pnpm install`.
 
 ## 4. Environment variables (`backend/.env.example`)
 
-| Var | Example | Purpose |
-|---|---|---|
-| `NODE_ENV` | `development` | Runtime mode |
-| `PORT` | `3000` | HTTP port |
-| `DATABASE_URL` | `postgresql://app:app@localhost:5432/pharmacy_fefo` | Prisma connection |
-| `REDIS_URL` | `redis://localhost:6379` | BullMQ + cache |
-| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | `change-me` | Token signing |
-| `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | `15m` / `7d` | Token lifetimes |
-| `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | SMTP (Mailpit locally) |
-| `MAIL_FROM` | `no-reply@pharmacy-fefo.test` | Digest/invite sender |
-| `DIGEST_TICK_CRON` | `0 * * * *` | Hourly scheduler tick |
+| Var                                        | Example                                             | Purpose                |
+| ------------------------------------------ | --------------------------------------------------- | ---------------------- |
+| `NODE_ENV`                                 | `development`                                       | Runtime mode           |
+| `PORT`                                     | `3000`                                              | HTTP port              |
+| `DATABASE_URL`                             | `postgresql://app:app@localhost:5432/pharmacy_fefo` | Prisma connection      |
+| `REDIS_URL`                                | `redis://localhost:6379`                            | BullMQ + cache         |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | `change-me`                                         | Token signing          |
+| `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL`       | `15m` / `7d`                                        | Token lifetimes        |
+| `MAIL_HOST` / `MAIL_PORT`                  | `localhost` / `1025`                                | SMTP (Mailpit locally) |
+| `MAIL_FROM`                                | `no-reply@pharmacy-fefo.test`                       | Digest/invite sender   |
+| `DIGEST_TICK_CRON`                         | `0 * * * *`                                         | Hourly scheduler tick  |
 
 Config is schema-validated at boot; the app refuses to start on missing/invalid vars.
 
@@ -63,20 +63,20 @@ Config is schema-validated at boot; the app refuses to start on missing/invalid 
 
 Root (run across workspaces):
 
-| Script | Does |
-|---|---|
-| `yarn lint` / `yarn format` | ESLint / Prettier across all workspaces |
-| `yarn test` | Run each workspace's tests |
-| `yarn build` | Build all workspaces |
+| Script                      | Does                                        |
+| --------------------------- | ------------------------------------------- |
+| `pnpm lint` / `pnpm format` | ESLint / Prettier across all workspaces     |
+| `pnpm test`                 | Run each workspace's tests (`pnpm -r test`) |
+| `pnpm build`                | Build all workspaces (`pnpm -r build`)      |
 
-Backend workspace (`yarn workspace @pharmacy-fefo/backend <script>`):
+Backend workspace (`pnpm --filter @pharmacy-fefo/backend <script>`):
 
-| Script | Does |
-|---|---|
-| `start:dev` | Watch-mode dev server |
-| `build` / `start:prod` | Compile / run compiled |
-| `prisma:migrate` / `prisma:studio` / `prisma:seed` | Prisma tasks |
-| `test` / `test:e2e` / `test:cov` | Jest unit / Supertest e2e / coverage |
+| Script                                             | Does                                 |
+| -------------------------------------------------- | ------------------------------------ |
+| `start:dev`                                        | Watch-mode dev server                |
+| `build` / `start:prod`                             | Compile / run compiled               |
+| `prisma:migrate` / `prisma:studio` / `prisma:seed` | Prisma tasks                         |
+| `test` / `test:e2e` / `test:cov`                   | Jest unit / Supertest e2e / coverage |
 
 ## 6. Tooling & quality gates (Phase 4)
 

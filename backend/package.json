@@ -1,0 +1,11 @@
+{
+  "name": "@pharmacy-fefo/backend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pharmacy FEFO API (NestJS) — scaffolded in Phase 5",
+  "scripts": {
+    "build": "echo \"backend: scaffolded in Phase 5\" && exit 0",
+    "typecheck": "echo \"backend: scaffolded in Phase 5\" && exit 0",
+    "test": "echo \"backend: scaffolded in Phase 5\" && exit 0"
+  }
+}

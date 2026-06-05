@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+set -e
+
+# Nothing staged → nothing to check
+if git diff --cached --quiet; then
+  echo "→ No staged files; skipping pre-commit checks."
+  exit 0
+fi
+
+echo "→ Running lint-staged (eslint --fix, prettier --write)..."
+pnpm exec lint-staged

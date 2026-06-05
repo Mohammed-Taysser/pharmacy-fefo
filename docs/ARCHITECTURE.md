@@ -47,19 +47,19 @@ graph TD
 
 ### Modules and responsibilities
 
-| Module | Responsibility |
-|---|---|
-| `AuthModule` | Signup (tenant + first admin), login, JWT access/refresh, password hashing |
-| `TenantsModule` | Tenant entity & lifecycle, tenant context resolution |
-| `UsersModule` | Users, roles, invite issue/accept |
-| `SettingsModule` | Per-tenant typed settings (thresholds, digest time, timezone, quarantine) |
-| `CatalogModule` | Products (name, form, strength, unitsPerPack, reorderPoint…) |
-| `InventoryModule` | Batches, stock movements (RECEIVE/DISPENSE/WRITE_OFF), **FEFO engine**, stock queries |
-| `AlertsModule` | Near-expiry & low-stock evaluation, daily digest orchestration |
-| `NotificationsModule` | In-app notifications (create, list, mark-read) |
-| `AuditModule` | Append-only audit log + interceptor that records mutations |
-| `MailModule` | Email delivery via queue (digest emails, invites) |
-| `HealthModule` | Liveness/readiness (DB + Redis checks) |
+| Module                | Responsibility                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `AuthModule`          | Signup (tenant + first admin), login, JWT access/refresh, password hashing            |
+| `TenantsModule`       | Tenant entity & lifecycle, tenant context resolution                                  |
+| `UsersModule`         | Users, roles, invite issue/accept                                                     |
+| `SettingsModule`      | Per-tenant typed settings (thresholds, digest time, timezone, quarantine)             |
+| `CatalogModule`       | Products (name, form, strength, unitsPerPack, reorderPoint…)                          |
+| `InventoryModule`     | Batches, stock movements (RECEIVE/DISPENSE/WRITE_OFF), **FEFO engine**, stock queries |
+| `AlertsModule`        | Near-expiry & low-stock evaluation, daily digest orchestration                        |
+| `NotificationsModule` | In-app notifications (create, list, mark-read)                                        |
+| `AuditModule`         | Append-only audit log + interceptor that records mutations                            |
+| `MailModule`          | Email delivery via queue (digest emails, invites)                                     |
+| `HealthModule`        | Liveness/readiness (DB + Redis checks)                                                |
 
 ## 3. Multi-tenancy strategy
 
@@ -142,7 +142,7 @@ dispenses from overselling the same batch. Expired batches are never in the cand
 - **Logging:** `pino` structured logs with request id + tenant id; no PII in logs.
 - **Audit:** an interceptor records mutating actions to `AuditLog` with before→after snapshots.
 
-## 8. Planned source layout (monorepo — yarn workspaces)
+## 8. Planned source layout (monorepo — pnpm workspaces)
 
 ```text
 pharmacy-fefo/                 # repo root

@@ -19,7 +19,7 @@ enforcement, staff grab whichever is closest to hand instead of the one expiring
 
 ## The solution (v1)
 
-A backend that makes the correct behaviour the *only* behaviour:
+A backend that makes the correct behaviour the _only_ behaviour:
 
 - **Batch/lot inventory** — every receipt is a dated lot with its own expiry, cost, and supplier.
 - **Strict FEFO dispensing** — always consume the earliest-expiring batch first and **hard-block
@@ -39,7 +39,7 @@ transfers · multi-currency · hardware/printer drivers · mobile app. (See
 
 ---
 
-## Monorepo layout (yarn workspaces)
+## Monorepo layout (pnpm workspaces)
 
 ```text
 pharmacy-fefo/
@@ -53,51 +53,51 @@ pharmacy-fefo/
 
 ## Tech stack
 
-| Layer | Choice |
-|---|---|
-| Language | TypeScript |
-| Monorepo | **yarn workspaces** (`backend`, `frontend`, `packages/*`) |
-| API framework | **NestJS** (modular monolith) |
-| UI (later) | React + Tailwind |
-| Database | **PostgreSQL** via **Prisma** |
-| Cache / queue | **Redis** + **BullMQ** |
-| Auth | JWT (access + refresh), `argon2` hashing |
-| Validation | class-validator + class-transformer |
-| API docs | OpenAPI via `@nestjs/swagger` |
-| Testing | Jest + Supertest |
-| Quality | ESLint (flat) + Prettier + Husky + lint-staged + commitlint |
-| Tooling | Docker Compose (Postgres + Redis), GitHub Actions CI |
+| Layer         | Choice                                                      |
+| ------------- | ----------------------------------------------------------- |
+| Language      | TypeScript                                                  |
+| Monorepo      | **pnpm workspaces** (`backend`, `frontend`, `packages/*`)   |
+| API framework | **NestJS** (modular monolith)                               |
+| UI (later)    | React + Tailwind                                            |
+| Database      | **PostgreSQL** via **Prisma**                               |
+| Cache / queue | **Redis** + **BullMQ**                                      |
+| Auth          | JWT (access + refresh), `argon2` hashing                    |
+| Validation    | class-validator + class-transformer                         |
+| API docs      | OpenAPI via `@nestjs/swagger`                               |
+| Testing       | Jest + Supertest                                            |
+| Quality       | ESLint (flat) + Prettier + Husky + lint-staged + commitlint |
+| Tooling       | Docker Compose (Postgres + Redis), GitHub Actions CI        |
 
 ---
 
 ## Documentation index
 
-| Doc | Purpose |
-|---|---|
-| [CLAUDE.md](CLAUDE.md) | Normative rules for working in this repo |
-| [CHANGELOG.md](CHANGELOG.md) | Phased, dated plan & history |
-| [docs/DISCOVERY.md](docs/DISCOVERY.md) | Requirements & decision log (source of truth) |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, modules, multi-tenancy, request flow |
-| [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md) | Entities, relationships, ERD, invariants |
-| [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | FEFO, expiry, reorder, settings, audit rules |
-| [docs/SLA.md](docs/SLA.md) | Service levels & non-functional targets |
-| [docs/API.md](docs/API.md) | REST endpoint catalogue |
-| [docs/OPENAPI.yaml](docs/OPENAPI.yaml) | Machine-readable API contract (starter) |
-| [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md) | Local setup, run, test, contribute |
-| [docs/MANUAL.md](docs/MANUAL.md) | Operations runbook (jobs, alerts, admin tasks) |
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | End-user guide per role |
+| Doc                                              | Purpose                                            |
+| ------------------------------------------------ | -------------------------------------------------- |
+| [CLAUDE.md](CLAUDE.md)                           | Normative rules for working in this repo           |
+| [CHANGELOG.md](CHANGELOG.md)                     | Phased, dated plan & history                       |
+| [docs/DISCOVERY.md](docs/DISCOVERY.md)           | Requirements & decision log (source of truth)      |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)     | Architecture, modules, multi-tenancy, request flow |
+| [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md)     | Entities, relationships, ERD, invariants           |
+| [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | FEFO, expiry, reorder, settings, audit rules       |
+| [docs/SLA.md](docs/SLA.md)                       | Service levels & non-functional targets            |
+| [docs/API.md](docs/API.md)                       | REST endpoint catalogue                            |
+| [docs/OPENAPI.yaml](docs/OPENAPI.yaml)           | Machine-readable API contract (starter)            |
+| [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md)           | Local setup, run, test, contribute                 |
+| [docs/MANUAL.md](docs/MANUAL.md)                 | Operations runbook (jobs, alerts, admin tasks)     |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md)         | End-user guide per role                            |
 
 ---
 
-## Quickstart *(forthcoming — from Phase 4 onward)*
+## Quickstart _(forthcoming — from Phase 4 onward)_
 
 ```bash
 # planned developer flow — not yet runnable
 docker compose up -d              # Postgres + Redis
-yarn install                      # installs all workspaces
+pnpm install                      # installs all workspaces
 cp backend/.env.example backend/.env
-yarn workspace @pharmacy-fefo/backend prisma:migrate
-yarn workspace @pharmacy-fefo/backend start:dev   # API on :3000, Swagger at /docs
+pnpm --filter @pharmacy-fefo/backend prisma:migrate
+pnpm --filter @pharmacy-fefo/backend start:dev   # API on :3000, Swagger at /docs
 ```
 
 See [docs/DEV_GUIDE.md](docs/DEV_GUIDE.md) for the real, detailed setup.

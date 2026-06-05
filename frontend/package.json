@@ -1,0 +1,11 @@
+{
+  "name": "@pharmacy-fefo/frontend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pharmacy FEFO UI (React) — scaffolded in Phase 10",
+  "scripts": {
+    "build": "echo \"frontend: scaffolded in Phase 10\" && exit 0",
+    "typecheck": "echo \"frontend: scaffolded in Phase 10\" && exit 0",
+    "test": "echo \"frontend: scaffolded in Phase 10\" && exit 0"
+  }
+}
