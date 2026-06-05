@@ -16,7 +16,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
 | 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
 | 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension, users & invites                          | ✅ Done            | 2026-06-06 |
-| 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ⏳ Planned         | —          |
+| 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | 🚧 In progress     | 2026-06-06 |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned         | —          |
 | 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ⏳ Planned         | —          |
 | 10    | Frontend (React UI in `frontend/` workspace)                                                          | ⏳ Planned (later) | —          |
@@ -29,6 +29,15 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-06 — Phase 7a: Catalog (products)
+
+- **Products module**: `POST /products` + `PATCH /products/:id` (ADMIN/MANAGER), `GET /products` (paginated search via `?q`/`?isActive`, `{ data, page, limit, total }`) and `GET /products/:id` (detail + derived on-hand). All tenant-scoped via `prisma.scoped`.
+- **On-hand (BR-3)**: `ProductsService.onHandUnits` sums `quantityUnits` over `ACTIVE` batches only (excludes `QUARANTINED`/`DEPLETED`); exported for reuse by inventory (7b).
+- **Validation**: `unitsPerPack ≥ 1` (BR-1), `reorderPoint ≥ 0` (BR-17), barcode uniqueness `(tenantId, barcode)` → 409 on conflict.
+- **AuditService** (BR-29): new `@Global` service writing append-only `AuditLog` entries (actor + tenant from request context); wired into product create/update (`product.create` / `product.update`, before→after). Generalised into an interceptor in Phase 9.
+- **Tests** (first in the repo): BR-1 DTO validation + BR-3 on-hand derivation — 8 tests, all green. Self-verified: `tsc --noEmit`, `eslint src`, `jest` all clean. Added explicit `"types": ["node", "jest"]` to `backend/tsconfig.json` so editors resolve jest globals in specs (build still excludes `*.spec.ts`).
+- Note: docs' problem-shape error model (`code` field) remains a Phase 9 deliverable; 7a uses standard Nest exceptions, consistent with auth/users.
 
 #### 2026-06-06 — Phase 6b (part 2): Invites — completes Phase 6
 
