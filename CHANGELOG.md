@@ -14,7 +14,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 2     | Documentation set                                                                                     | ✅ Done            | 2026-06-05 |
 | 3     | Project rules, changelog & monorepo decision                                                          | ✅ Done            | 2026-06-05 |
 | 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
-| 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ⏳ Planned         | —          |
+| 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
 | 6     | Auth & multi-tenancy (signup, login, JWT refresh, invites, RBAC, tenant Prisma extension)             | ⏳ Planned         | —          |
 | 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ⏳ Planned         | —          |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ⏳ Planned         | —          |
@@ -29,6 +29,16 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-05 — Phase 5: Backend foundation
+
+- **NestJS app** in `backend/` — `main.ts` bootstrap (Helmet, CORS, global `ValidationPipe`, `/api/v1` prefix with `/health` excluded, Swagger at `/docs`, shutdown hooks).
+- **Config** via `@nestjs/config` + class-validator env validation (`NODE_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`); the app refuses to boot on invalid env.
+- **Prisma**: full schema (`backend/prisma/schema.prisma`) — all domain models + enums incl. the FEFO index; `PrismaService` / `PrismaModule`.
+- **Redis**: global `ioredis` provider (`REDIS_CLIENT`) with graceful shutdown.
+- **Health**: `GET /health` via `@nestjs/terminus` (Prisma `SELECT 1` + Redis `ping`).
+- **Infra**: root `docker-compose.yml` (Postgres 16, Redis 7, Mailpit); CI gains a `test` job with Postgres/Redis services.
+- ⚠️ Unverified until `pnpm install` + `prisma generate` (run by you); first migration via `prisma migrate dev`.
 
 #### 2026-06-05 — Phase 4: Tooling & repo scaffold
 
