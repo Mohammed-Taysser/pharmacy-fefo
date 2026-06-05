@@ -26,7 +26,7 @@ class EnvironmentVariables {
   @IsInt()
   @Min(0)
   @Max(65535)
-  PORT = 3000;
+  PORT!: number;
 
   @IsString()
   @MinLength(1)

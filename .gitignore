@@ -22,6 +22,9 @@ coverage/
 prisma/*.db
 prisma/*.db-journal
 
+# Prisma 7 generated client (regenerated via `prisma generate`)
+**/src/generated/
+
 # Logs
 logs/
 *.log
