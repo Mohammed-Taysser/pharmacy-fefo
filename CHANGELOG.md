@@ -18,7 +18,7 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 | 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension, users & invites                          | ✅ Done            | 2026-06-06 |
 | 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ✅ Done            | 2026-06-06 |
 | 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ✅ Done            | 2026-06-06 |
-| 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ⏳ Planned         | —          |
+| 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ✅ Done            | 2026-06-06 |
 | 10    | Frontend (React UI in `frontend/` workspace)                                                          | ⏳ Planned (later) | —          |
 
 > Phase 4 deliberately comes **before** any backend code: ESLint + Prettier + pre-commit
@@ -29,6 +29,20 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 ## Log
 
 ### [Unreleased]
+
+#### 2026-06-06 — Phase 9c/9d: Observability + e2e suite — completes Phase 9
+
+- **Structured logging** (`nestjs-pino`): [`LoggingModule`](backend/src/common/logging/logging.module.ts) routes all framework + app logs through pino with a per-request id (honours/echoes `x-request-id`) and `tenantId` (CLAUDE §6); `authorization`/`cookie` headers redacted, bodies not logged (no PII/secrets). `pino-pretty` in `development`, JSON otherwise, silent in `test`. Wired via `app.useLogger` + `bufferLogs` in `main.ts`.
+- **E2E suite** (Supertest, isolated `pharmacy_fefo_test` DB via `pnpm test:e2e:setup`): the harness boots the real `AppModule` mirroring `main.ts` (incl. the tenant-context middleware). 5 specs, all green — **FEFO across lots + depletion (BR-7/10/12)**, **oversell rejected, no mutation (BR-9)**, **no oversell under concurrent dispenses (BR-11 — the `FOR UPDATE` lock, proven against real Postgres)**, **tenant isolation (cross-tenant → 404)**, and the problem-shape error model. Validates the DB-level rules that unit tests can't.
+- **Finding**: the e2e initially exposed that `prisma.scoped` is _fail-open_ — without the tenant-context middleware it silently runs unscoped (cross-tenant leak). Production (`main.ts`) applies the middleware, but this reinforces the parked `nestjs-cls` / fail-closed discussion (FUTURE_DISCUSSIONS §2).
+- Totals: 39 unit + 5 e2e tests. Self-verified: `tsc`, `eslint`, unit + e2e all green. ✅ Phase 9 complete — only Phase 10 (frontend) remains.
+
+#### 2026-06-06 — Phase 9a/9b: Global error model + audit read API
+
+- **Global error model** ([`ProblemExceptionFilter`](backend/src/common/errors/problem.filter.ts), `APP_FILTER`): every error now leaves the API in the problem shape `{ statusCode, code, message, details? }` (docs §6). `DomainException` codes pass through; plain Nest exceptions get a status-derived code; class-validator arrays fold into `VALIDATION_ERROR` + `details`; unknown errors become `500 INTERNAL_ERROR` (logged server-side, never leaked). Generalises the `DomainException` foundation from Phase 7c across all endpoints.
+- **Audit read API**: `GET /audit` (ADMIN/MANAGER, BR-30) — `AuditService.list` queries the append-only log by `?action`/`?entityType`/`?actorUserId`/`?from`/`?to`, newest first, paginated. (Audit _writes_ stay inline in the services — chosen over a generic interceptor so before→after snapshots are captured accurately.)
+- **Tests**: filter mapping (DomainException passthrough, validation arrays, plain exceptions, 500 hiding) — 5 new (39 total). Self-verified: `tsc`, `eslint`, `jest` all clean.
+- **First live boot + smoke test** (against the running Postgres/Redis): `GET /health` (db+redis up) → signup → create product → receive 5 packs (=500 units, BR-1/2) → FEFO dispense 120 (BR-7/10) → on-hand 380 (BR-3) → oversell rejected `409 INSUFFICIENT_STOCK` (BR-9) → unknown product `404 NOT_FOUND` → write-off w/o reason `422 REASON_REQUIRED` (BR-16) → `GET /audit` shows `product.create`/`inventory.receive`/`inventory.dispense` (BR-29). All problem-shape errors confirmed. (Note: app honours `PORT`; the local `.env`/shell sets `PORT=8080` which collided — run on a free port.)
 
 #### 2026-06-06 — Phase 8c: Daily digest + auto-quarantine — completes Phase 8
 

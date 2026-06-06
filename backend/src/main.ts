@@ -5,13 +5,16 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { Logger as PinoLogger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
 import { tenantContextMiddleware } from './common/tenant-context/tenant-context.middleware';
 import { TenantContextService } from './common/tenant-context/tenant-context.service';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // Route all framework + app logs through pino (structured, requestId + tenantId).
+  app.useLogger(app.get(PinoLogger));
   const config = app.get(ConfigService);
 
   app.use(helmet());
