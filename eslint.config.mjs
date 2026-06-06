@@ -14,6 +14,8 @@ import checkFilePlugin from 'eslint-plugin-check-file';
 import boundariesPlugin from 'eslint-plugin-boundaries';
 import sonarjs from 'eslint-plugin-sonarjs';
 import securityNode from 'eslint-plugin-security-node';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default defineConfig([
   // Never lint build output, deps, or generated declarations
@@ -125,9 +127,36 @@ export default defineConfig([
     },
   },
 
-  // Prettier compatibility (must come last)
-  { rules: prettierConfig.rules },
-
   // TypeScript recommended
   tseslint.configs.recommended,
+
+  // Frontend (React + Vite) — browser globals, JSX, hooks. After the Node/TS
+  // blocks so React rules + prettier apply to the UI workspace.
+  {
+    files: ['frontend/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: { ...globals.browser },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    plugins: {
+      'react-hooks': reactHooks,
+      'react-refresh': reactRefresh,
+      prettier: prettierPlugin,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true },
+      ],
+      'prettier/prettier': 'error',
+      // shadcn/ui components legitimately use empty-extends interfaces.
+      '@typescript-eslint/no-empty-object-type': 'off',
+      // Syncing a controlled form from fetched data is an accepted pattern here.
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
+
+  // Prettier compatibility (must come last)
+  { rules: prettierConfig.rules },
 ]);

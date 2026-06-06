@@ -7,19 +7,19 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 
 ## Phase overview
 
-| Phase | Goal                                                                                                  | Status             | Date       |
-| ----- | ----------------------------------------------------------------------------------------------------- | ------------------ | ---------- |
-| 0     | Ideation & project selection                                                                          | ✅ Done            | 2026-06-05 |
-| 1     | Discovery & requirements                                                                              | ✅ Done            | 2026-06-05 |
-| 2     | Documentation set                                                                                     | ✅ Done            | 2026-06-05 |
-| 3     | Project rules, changelog & monorepo decision                                                          | ✅ Done            | 2026-06-05 |
-| 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done            | 2026-06-05 |
-| 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done            | 2026-06-05 |
-| 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension, users & invites                          | ✅ Done            | 2026-06-06 |
-| 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ✅ Done            | 2026-06-06 |
-| 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ✅ Done            | 2026-06-06 |
-| 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ✅ Done            | 2026-06-06 |
-| 10    | Frontend (React UI in `frontend/` workspace)                                                          | ⏳ Planned (later) | —          |
+| Phase | Goal                                                                                                  | Status  | Date       |
+| ----- | ----------------------------------------------------------------------------------------------------- | ------- | ---------- |
+| 0     | Ideation & project selection                                                                          | ✅ Done | 2026-06-05 |
+| 1     | Discovery & requirements                                                                              | ✅ Done | 2026-06-05 |
+| 2     | Documentation set                                                                                     | ✅ Done | 2026-06-05 |
+| 3     | Project rules, changelog & monorepo decision                                                          | ✅ Done | 2026-06-05 |
+| 4     | **Tooling & repo scaffold** (pnpm workspaces, ESLint, Prettier, Husky + commitlint, lint-staged, CI)  | ✅ Done | 2026-06-05 |
+| 5     | Backend foundation (NestJS, config, Prisma schema + migrations, Postgres/Redis, health)               | ✅ Done | 2026-06-05 |
+| 6     | Auth & multi-tenancy — 6a auth + 6b tenant Prisma extension, users & invites                          | ✅ Done | 2026-06-06 |
+| 7     | Catalog & inventory + **FEFO engine** (products, receive, dispense, write-off, ledger)                | ✅ Done | 2026-06-06 |
+| 8     | Settings, alerts & notifications (settings, expiry/low-stock scan, daily digest, email queue, in-app) | ✅ Done | 2026-06-06 |
+| 9     | Audit, hardening & tests (audit log + interceptor, e2e coverage, error model, observability)          | ✅ Done | 2026-06-06 |
+| 10    | Frontend (React UI in `frontend/` workspace)                                                          | ✅ Done | 2026-06-06 |
 
 > Phase 4 deliberately comes **before** any backend code: ESLint + Prettier + pre-commit
 > (Husky/lint-staged) + commitlint are set up first so every later commit is clean and conventional.
@@ -30,7 +30,13 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 
 ### [Unreleased]
 
-#### 2026-06-06 — Phase 9c/9d: Observability + e2e suite — completes Phase 9
+#### 2026-06-06 — Phase 10: Frontend (React + shadcn/ui) — full UI
+
+- **Stack**: Vite + React 19 + TypeScript, Tailwind + **shadcn/ui** (Radix primitives), TanStack Query (server state), React Router 7. Auth = access token in memory/`localStorage` + refresh token with an auto-refresh fetch interceptor (matches `RefreshToken` rotation). API client mirrors the backend problem-shape errors (`ApiError` with `code`).
+- **Screens** (all features): login/signup, dashboard (stock-health cards + soonest-expiring lots), products (search + create), product detail (lots + **receive / FEFO dispense / write-off** dialogs), inventory (on-hand + low-stock/near-expiry filters), movements ledger, alerts (findings + notifications), settings (ADMIN), team (users + invites), audit log. Role-gated nav + actions.
+- **UI kit**: hand-pulled shadcn components (button, input, card, table, dialog, select, dropdown, tabs, switch, toast, badge, skeleton, …) + `cn` util + theme tokens.
+- **Tooling**: added a frontend block to the root flat ESLint config (browser globals, JSX, `react-hooks`/`react-refresh`); `frontend/.env.example` (`VITE_API_URL`). Self-verified: `tsc --noEmit`, `vite build`, and monorepo `eslint .` all clean (2 benign shadcn fast-refresh warnings).
+- Notes: API types live in `frontend/src/lib/types.ts` (the `packages/shared` contract package stays a placeholder for now); the prod bundle is a single ~470 kB chunk (code-splitting deferred). ✅ Phase 10 complete — all phases done.
 
 - **Structured logging** (`nestjs-pino`): [`LoggingModule`](backend/src/common/logging/logging.module.ts) routes all framework + app logs through pino with a per-request id (honours/echoes `x-request-id`) and `tenantId` (CLAUDE §6); `authorization`/`cookie` headers redacted, bodies not logged (no PII/secrets). `pino-pretty` in `development`, JSON otherwise, silent in `test`. Wired via `app.useLogger` + `bufferLogs` in `main.ts`.
 - **E2E suite** (Supertest, isolated `pharmacy_fefo_test` DB via `pnpm test:e2e:setup`): the harness boots the real `AppModule` mirroring `main.ts` (incl. the tenant-context middleware). 5 specs, all green — **FEFO across lots + depletion (BR-7/10/12)**, **oversell rejected, no mutation (BR-9)**, **no oversell under concurrent dispenses (BR-11 — the `FOR UPDATE` lock, proven against real Postgres)**, **tenant isolation (cross-tenant → 404)**, and the problem-shape error model. Validates the DB-level rules that unit tests can't.
