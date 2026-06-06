@@ -1,6 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+
+import { Bell } from 'lucide-react';
 
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,9 +24,11 @@ export function AlertsPage() {
     queryKey: ['alerts-preview'],
     queryFn: api.alertsPreview,
   });
+  const [page, setPage] = useState(1);
   const notifications = useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => api.listNotifications({ page: 1 }),
+    queryKey: ['notifications', { page }],
+    queryFn: () => api.listNotifications({ page }),
+    placeholderData: keepPreviousData,
   });
 
   const markAll = useMutation({
@@ -32,6 +43,7 @@ export function AlertsPage() {
   return (
     <div>
       <PageHeader
+        icon={Bell}
         title="Alerts"
         description="Expiry & low-stock findings, and your notifications."
       />
@@ -131,6 +143,14 @@ export function AlertsPage() {
                   </span>
                 </button>
               ))}
+              {notifications.data && (
+                <Pagination
+                  page={notifications.data.page}
+                  limit={notifications.data.limit}
+                  total={notifications.data.total}
+                  onPage={setPage}
+                />
+              )}
             </CardContent>
           </Card>
         </TabsContent>

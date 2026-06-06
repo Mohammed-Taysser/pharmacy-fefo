@@ -9,6 +9,11 @@ import { AuthProvider } from './lib/auth';
 import { queryClient } from './lib/query';
 import './index.css';
 
+// Apply the persisted theme before first paint (avoids a flash).
+if (localStorage.getItem('pf_theme') === 'dark') {
+  document.documentElement.classList.add('dark');
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

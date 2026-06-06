@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SlidersHorizontal } from 'lucide-react';
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -61,6 +62,7 @@ export function SettingsPage() {
   return (
     <div>
       <PageHeader
+        icon={SlidersHorizontal}
         title="Settings"
         description="Tenant-wide alert and expiry behaviour."
       />

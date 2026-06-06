@@ -30,6 +30,15 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 
 ### [Unreleased]
 
+#### 2026-06-06 — Phase 10.2 — Gap-closing, polish, tests + dashboard visuals
+
+- **Idempotency (backend)**: `IdempotencyInterceptor` (Redis-backed) on `POST /dispense` + `/write-offs` — the first request with an `Idempotency-Key` runs and its response is cached (24h); identical retries replay it instead of re-applying the mutation; an in-flight key returns 409. No header → no-op. (API.md convention.)
+- **Frontend functional gaps**: reusable `Pagination` wired into products/inventory/movements/audit/notifications (with `keepPreviousData`); a public **accept-invite** page + route + `acceptInvite` auth flow (invite creation now copies the accept link to the clipboard); **edit-product** dialog + active toggle; a **mobile nav drawer** (`Sheet`) so the app is usable on phones; and real **query error states** (`TableState` + a product-load error guard) instead of misleading "empty".
+- **Polish**: unread-count badge on the notifications bell, a styled 404 page, and a persisted **dark-mode toggle** (the apothecary palette has a full dark theme).
+- **Dashboard visuals**: ambient blurred gradient blobs (emerald/honey/sage) behind the hero for depth.
+- **Frontend tests**: Vitest + Testing Library — API client (problem-shape error mapping, query encoding, session), `cn`, and a `Pagination` render test. 9 tests. `test` script pins `NODE_ENV=test` (the ambient `production` made Vitest load React's prod build, where `act` is undefined).
+- Self-verified: backend `tsc`/`eslint`/`jest` (39) + e2e (5); frontend `tsc`/`eslint`/`vitest` (9)/`vite build` all green.
+
 #### 2026-06-06 — Phase 10.1 — UI design pass + shared types split
 
 - **"Apothecary" design system**: replaced the default slate/shadcn look with a distinctive aesthetic — warm cream paper background, deep-emerald ink/primary, honey + terracotta accents; **Fraunces** display serif + **Hanken Grotesk** body + JetBrains Mono for figures; atmospheric layered gradients + grain texture, premium shadows, larger radii, and staggered entrance motion (`rise`/`fade-in`). All via design tokens, so every screen benefits.

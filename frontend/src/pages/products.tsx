@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Package, Plus } from 'lucide-react';
 
+import { TableState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -41,10 +47,12 @@ export function ProductsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
 
   const products = useQuery({
-    queryKey: ['products', { q }],
-    queryFn: () => api.listProducts({ q, page: 1 }),
+    queryKey: ['products', { q, page }],
+    queryFn: () => api.listProducts({ q, page }),
+    placeholderData: keepPreviousData,
   });
 
   const canManage = user?.role === 'ADMIN' || user?.role === 'MANAGER';
@@ -52,6 +60,7 @@ export function ProductsPage() {
   return (
     <div>
       <PageHeader
+        icon={Package}
         title="Products"
         description="Your catalog of dispensable items."
         action={canManage ? <CreateProductDialog /> : undefined}
@@ -78,20 +87,14 @@ export function ProductsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {products.isLoading && (
-              <TableRow>
-                <TableCell colSpan={6}>
-                  <Skeleton className="h-8 w-full" />
-                </TableCell>
-              </TableRow>
-            )}
-            {products.data?.data.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground">
-                  No products yet.
-                </TableCell>
-              </TableRow>
-            )}
+            <TableState
+              colSpan={6}
+              isLoading={products.isLoading}
+              isError={products.isError}
+              error={products.error}
+              isEmpty={(products.data?.data.length ?? 0) === 0}
+              emptyText="No products yet."
+            />
             {products.data?.data.map((p) => (
               <TableRow
                 key={p.id}
@@ -118,6 +121,14 @@ export function ProductsPage() {
           </TableBody>
         </Table>
       </div>
+      {products.data && (
+        <Pagination
+          page={products.data.page}
+          limit={products.data.limit}
+          total={products.data.total}
+          onPage={setPage}
+        />
+      )}
     </div>
   );
 }

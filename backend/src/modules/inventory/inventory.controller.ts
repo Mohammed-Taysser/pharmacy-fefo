@@ -7,8 +7,9 @@ import {
   Param,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 
 import {
@@ -16,6 +17,7 @@ import {
   CurrentUser,
 } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor';
 
 import { DispenseDto } from './dto/dispense.dto';
 import { QueryInventoryDto } from './dto/query-inventory.dto';
@@ -45,16 +47,20 @@ export class InventoryController {
     return this.inventory.listBatches(id);
   }
 
-  /** FEFO dispense — any authenticated role (BR-8). */
+  /** FEFO dispense — any authenticated role (BR-8). Accepts `Idempotency-Key`. */
   @Post('dispense')
   @HttpCode(HttpStatus.OK)
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @UseInterceptors(IdempotencyInterceptor)
   dispense(@CurrentUser() user: AuthUser, @Body() dto: DispenseDto) {
     return this.inventory.dispense(user, dto);
   }
 
-  /** Write-off — destructive, gated to ADMIN/MANAGER (BR-8). */
+  /** Write-off — destructive, gated to ADMIN/MANAGER (BR-8). Accepts `Idempotency-Key`. */
   @Roles(Role.ADMIN, Role.MANAGER)
   @Post('write-offs')
+  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @UseInterceptors(IdempotencyInterceptor)
   writeOff(@CurrentUser() user: AuthUser, @Body() dto: WriteOffDto) {
     return this.inventory.writeOff(user, dto);
   }

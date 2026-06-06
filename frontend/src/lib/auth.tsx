@@ -19,6 +19,11 @@ interface AuthContextValue {
     email: string;
     password: string;
   }) => Promise<string>;
+  acceptInvite: (
+    token: string,
+    fullName: string,
+    password: string
+  ) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -55,6 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return tokens.tenantSlug ?? '';
   };
 
+  const acceptInvite: AuthContextValue['acceptInvite'] = async (
+    token,
+    fullName,
+    password
+  ) => {
+    apply(await api.acceptInvite({ token, fullName, password }));
+    setUser(await api.me());
+  };
+
   const logout = async () => {
     const refresh = localStorage.getItem('pf_refresh');
     try {
@@ -67,7 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, signup, acceptInvite, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

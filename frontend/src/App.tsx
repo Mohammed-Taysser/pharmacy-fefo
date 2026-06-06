@@ -1,13 +1,15 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/app-layout';
 import { ProtectedRoute } from './components/protected-route';
+import { AcceptInvitePage } from './pages/accept-invite';
 import { AlertsPage } from './pages/alerts';
 import { AuditPage } from './pages/audit';
 import { DashboardPage } from './pages/dashboard';
 import { InventoryPage } from './pages/inventory';
 import { LoginPage } from './pages/login';
 import { MovementsPage } from './pages/movements';
+import { NotFoundPage } from './pages/not-found';
 import { ProductDetailPage } from './pages/product-detail';
 import { ProductsPage } from './pages/products';
 import { SettingsPage } from './pages/settings';
@@ -19,6 +21,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/invites/accept" element={<AcceptInvitePage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
@@ -32,7 +35,7 @@ export function App() {
           <Route path="/audit" element={<AuditPage />} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

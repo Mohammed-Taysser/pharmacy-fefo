@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ArrowLeftRight } from 'lucide-react';
 
+import { TableState } from '@/components/data-state';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -32,21 +34,31 @@ const TYPES: (MovementType | 'ALL')[] = [
 
 export function MovementsPage() {
   const [type, setType] = useState<MovementType | 'ALL'>('ALL');
+  const [page, setPage] = useState(1);
 
   const movements = useQuery({
-    queryKey: ['movements', { type }],
+    queryKey: ['movements', { type, page }],
     queryFn: () =>
-      api.getMovements({ type: type === 'ALL' ? undefined : type, page: 1 }),
+      api.getMovements({ type: type === 'ALL' ? undefined : type, page }),
+    placeholderData: keepPreviousData,
   });
   const products = useQuery({
     queryKey: ['products', { page: 1, all: true }],
     queryFn: () => api.listProducts({ page: 1 }),
   });
   const nameById = new Map(products.data?.data.map((p) => [p.id, p.name]));
+  const selectType = (t: MovementType | 'ALL') => {
+    setPage(1);
+    setType(t);
+  };
 
   return (
     <div>
-      <PageHeader title="Movements" description="The immutable stock ledger." />
+      <PageHeader
+        icon={ArrowLeftRight}
+        title="Movements"
+        description="The immutable stock ledger."
+      />
 
       <div className="mb-4 flex gap-2">
         {TYPES.map((t) => (
@@ -54,7 +66,7 @@ export function MovementsPage() {
             key={t}
             variant={type === t ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setType(t)}
+            onClick={() => selectType(t)}
           >
             {t}
           </Button>
@@ -73,20 +85,14 @@ export function MovementsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {movements.isLoading && (
-              <TableRow>
-                <TableCell colSpan={5}>
-                  <Skeleton className="h-8 w-full" />
-                </TableCell>
-              </TableRow>
-            )}
-            {movements.data?.data.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-muted-foreground">
-                  No movements yet.
-                </TableCell>
-              </TableRow>
-            )}
+            <TableState
+              colSpan={5}
+              isLoading={movements.isLoading}
+              isError={movements.isError}
+              error={movements.error}
+              isEmpty={(movements.data?.data.length ?? 0) === 0}
+              emptyText="No movements yet."
+            />
             {movements.data?.data.map((m) => (
               <TableRow key={m.id}>
                 <TableCell className="whitespace-nowrap">
@@ -107,6 +113,14 @@ export function MovementsPage() {
           </TableBody>
         </Table>
       </div>
+      {movements.data && (
+        <Pagination
+          page={movements.data.page}
+          limit={movements.data.limit}
+          total={movements.data.total}
+          onPage={setPage}
+        />
+      )}
     </div>
   );
 }

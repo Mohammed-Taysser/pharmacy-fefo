@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Users } from 'lucide-react';
 
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +56,7 @@ export function TeamPage() {
   return (
     <div>
       <PageHeader
+        icon={Users}
         title="Team"
         description="Manage users and invitations."
         action={<InviteDialog />}
@@ -149,9 +150,11 @@ function InviteDialog() {
   const mutation = useMutation({
     mutationFn: () => api.createInvite({ email: email.trim(), role }),
     onSuccess: (invite) => {
+      const url = `${window.location.origin}/invites/accept?token=${invite.token}`;
+      void navigator.clipboard?.writeText(url);
       toast({
-        title: 'Invite created',
-        description: `Share this token: ${invite.token.slice(0, 12)}…`,
+        title: 'Invite link copied',
+        description: 'Share it with the new user so they can join.',
       });
       setOpen(false);
       setEmail('');

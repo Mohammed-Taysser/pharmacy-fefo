@@ -61,16 +61,38 @@ export function DashboardPage() {
 
   return (
     <div>
-      <div className="mb-8 animate-rise">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary/70">
-          {greeting()}
-        </p>
-        <h1 className="mt-1.5 font-display text-3xl font-semibold tracking-tight">
-          {user?.fullName?.split(' ')[0]}&apos;s pharmacy
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          A live read on stock health, expiry risk and reorder needs.
-        </p>
+      <div className="relative mb-8 animate-rise overflow-hidden rounded-3xl border border-primary/20 bg-primary p-8 text-primary-foreground shadow-lifted">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(38rem 26rem at 100% -20%, hsl(152 62% 46% / 0.6), transparent 60%), radial-gradient(30rem 24rem at -10% 130%, hsl(36 92% 56% / 0.32), transparent 55%)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-primary-foreground/10"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-14 top-12 h-28 w-28 rounded-full border border-primary-foreground/10"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-4 bottom-0 h-40 w-40 translate-y-1/3 rounded-full bg-primary-foreground/5 blur-2xl"
+        />
+        <div className="relative">
+          <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-foreground/70">
+            {greeting()}
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">
+            {user?.fullName?.split(' ')[0]}&apos;s pharmacy
+          </h1>
+          <p className="mt-2 max-w-md text-sm text-primary-foreground/70">
+            A live read on stock health, expiry risk and reorder needs.
+          </p>
+        </div>
       </div>
 
       <div className="stagger grid gap-4 sm:grid-cols-3">

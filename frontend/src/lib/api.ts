@@ -147,6 +147,8 @@ export const api = {
     http.patch<UserProfile>(`/users/${id}`, body),
   createInvite: (body: { email: string; role: Role }) =>
     http.post<InviteResult>('/invites', body),
+  acceptInvite: (body: { token: string; fullName: string; password: string }) =>
+    http.post<AuthTokens>('/invites/accept', body),
 
   // --- products ---
   listProducts: (params: { q?: string; isActive?: boolean; page?: number }) =>
