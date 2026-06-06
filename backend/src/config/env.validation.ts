@@ -49,6 +49,18 @@ class EnvironmentVariables {
 
   @IsString()
   JWT_REFRESH_TTL = '7d';
+
+  // --- Phase 8 (alerts/digest) — defaults target the Mailpit dev container. ---
+  @IsString()
+  MAIL_HOST = 'localhost';
+
+  @IsInt()
+  @Min(0)
+  @Max(65535)
+  MAIL_PORT = 1025;
+
+  @IsString()
+  MAIL_FROM = 'no-reply@pharmacy-fefo.test';
 }
 
 export function validateEnv(
