@@ -77,13 +77,13 @@ export function ProductDetailPage() {
       />
 
       <div className="mb-6 flex gap-4">
-        <div className="rounded-lg border bg-background px-4 py-3">
+        <div className="rounded-2xl border bg-card shadow-soft overflow-hidden px-4 py-3">
           <div className="text-xs text-muted-foreground">On hand</div>
           <div className="text-2xl font-semibold">
             {product.data ? product.data.onHand : '—'}
           </div>
         </div>
-        <div className="rounded-lg border bg-background px-4 py-3">
+        <div className="rounded-2xl border bg-card shadow-soft overflow-hidden px-4 py-3">
           <div className="text-xs text-muted-foreground">Reorder point</div>
           <div className="text-2xl font-semibold">
             {product.data?.reorderPoint ?? '—'}
@@ -91,7 +91,7 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-background">
+      <div className="rounded-2xl border bg-card shadow-soft overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

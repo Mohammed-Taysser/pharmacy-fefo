@@ -1,15 +1,9 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Pill } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
+import { AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
@@ -61,70 +55,84 @@ export function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="space-y-1">
-          <div className="mb-2 flex items-center gap-2 font-semibold">
-            <Pill className="h-5 w-5 text-primary" /> Pharmacy FEFO
-          </div>
-          <CardTitle>Create your pharmacy</CardTitle>
-          <CardDescription>You become the first admin.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="pharmacyName">Pharmacy name</Label>
-              <Input
-                id="pharmacyName"
-                value={form.pharmacyName}
-                onChange={set('pharmacyName')}
-                required
-                minLength={2}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Your name</Label>
-              <Input
-                id="fullName"
-                value={form.fullName}
-                onChange={set('fullName')}
-                required
-                minLength={2}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={set('email')}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={form.password}
-                onChange={set('password')}
-                required
-                minLength={8}
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? 'Creating…' : 'Create pharmacy'}
-            </Button>
-          </form>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{' '}
-            <Link to="/login" className="font-medium text-primary underline">
-              Sign in
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell>
+      <div className="mb-8">
+        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary/70">
+          Get started
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">
+          Create your pharmacy
+        </h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          You become the first admin — invite your team later.
+        </p>
+      </div>
+
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="pharmacyName">Pharmacy name</Label>
+          <Input
+            id="pharmacyName"
+            placeholder="Acme Pharmacy"
+            value={form.pharmacyName}
+            onChange={set('pharmacyName')}
+            required
+            minLength={2}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="fullName">Your name</Label>
+          <Input
+            id="fullName"
+            value={form.fullName}
+            onChange={set('fullName')}
+            required
+            minLength={2}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="you@pharmacy.com"
+            value={form.email}
+            onChange={set('email')}
+            required
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder="At least 8 characters"
+            value={form.password}
+            onChange={set('password')}
+            required
+            minLength={8}
+          />
+        </div>
+        <Button
+          type="submit"
+          size="lg"
+          className="group w-full"
+          disabled={submitting}
+        >
+          {submitting ? 'Creating…' : 'Create pharmacy'}
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Already have an account?{' '}
+        <Link
+          to="/login"
+          className="font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

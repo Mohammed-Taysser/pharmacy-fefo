@@ -4,48 +4,57 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
+    /* Apothecary — warm cream paper, deep emerald ink, honey + terracotta. */
+    --background: 40 33% 96%;
+    --foreground: 162 32% 11%;
+    --card: 42 45% 99%;
+    --card-foreground: 162 32% 11%;
+    --popover: 42 45% 99%;
+    --popover-foreground: 162 32% 11%;
+    --primary: 158 56% 22%;
+    --primary-foreground: 44 40% 97%;
+    --secondary: 150 24% 91%;
+    --secondary-foreground: 158 42% 18%;
+    --muted: 40 22% 91%;
+    --muted-foreground: 156 12% 40%;
+    --accent: 150 32% 89%;
+    --accent-foreground: 158 42% 18%;
+    --destructive: 8 72% 47%;
+    --destructive-foreground: 44 40% 97%;
+    --warning: 36 90% 47%;
+    --warning-foreground: 30 60% 12%;
+    --success: 152 50% 30%;
+    --success-foreground: 44 40% 97%;
+    --border: 40 20% 85%;
+    --input: 40 20% 85%;
+    --ring: 158 56% 30%;
+    --radius: 0.85rem;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --background: 162 28% 7%;
+    --foreground: 42 30% 92%;
+    --card: 162 24% 10%;
+    --card-foreground: 42 30% 92%;
+    --popover: 162 24% 10%;
+    --popover-foreground: 42 30% 92%;
+    --primary: 152 48% 46%;
+    --primary-foreground: 162 40% 8%;
+    --secondary: 160 18% 16%;
+    --secondary-foreground: 42 30% 92%;
+    --muted: 160 16% 15%;
+    --muted-foreground: 150 12% 62%;
+    --accent: 160 20% 18%;
+    --accent-foreground: 42 30% 92%;
+    --destructive: 8 65% 52%;
+    --destructive-foreground: 44 40% 97%;
+    --warning: 38 88% 55%;
+    --warning-foreground: 30 60% 10%;
+    --success: 152 46% 50%;
+    --success-foreground: 162 40% 8%;
+    --border: 160 16% 18%;
+    --input: 160 16% 18%;
+    --ring: 152 48% 46%;
   }
 }
 
@@ -53,7 +62,99 @@
   * {
     @apply border-border;
   }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: 'ss01', 'cv11';
+    min-height: 100vh;
+    /* Layered apothecary atmosphere: soft emerald + honey light, on cream. */
+    background-image:
+      radial-gradient(
+        50rem 40rem at 100% -10%,
+        hsl(158 50% 40% / 0.1),
+        transparent 60%
+      ),
+      radial-gradient(
+        40rem 36rem at -10% 0%,
+        hsl(36 80% 55% / 0.08),
+        transparent 55%
+      ),
+      radial-gradient(
+        60rem 50rem at 50% 120%,
+        hsl(158 40% 30% / 0.07),
+        transparent 60%
+      );
+    background-attachment: fixed;
+  }
+
+  /* Fine grain overlay for paper texture. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: Fraunces, ui-serif, Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  /* Tabular figures for any quantity/number cell. */
+  .tabular,
+  td,
+  th {
+    font-feature-settings: 'tnum';
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.2);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+  }
+}
+
+@layer utilities {
+  /* Staggered entrance: set --i on each item for a cascade. */
+  .stagger > * {
+    animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .glass {
+    background: hsl(var(--card) / 0.7);
+    backdrop-filter: blur(12px) saturate(1.4);
+  }
+
+  .text-balance {
+    text-wrap: balance;
   }
 }

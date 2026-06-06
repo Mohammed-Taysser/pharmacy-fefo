@@ -61,7 +61,7 @@ export function MovementsPage() {
         ))}
       </div>
 
-      <div className="rounded-lg border bg-background">
+      <div className="rounded-2xl border bg-card shadow-soft overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

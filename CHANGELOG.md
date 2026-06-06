@@ -30,6 +30,13 @@ Each phase is a trackable unit of work; completed items are dated. Decisions liv
 
 ### [Unreleased]
 
+#### 2026-06-06 — Phase 10.1 — UI design pass + shared types split
+
+- **"Apothecary" design system**: replaced the default slate/shadcn look with a distinctive aesthetic — warm cream paper background, deep-emerald ink/primary, honey + terracotta accents; **Fraunces** display serif + **Hanken Grotesk** body + JetBrains Mono for figures; atmospheric layered gradients + grain texture, premium shadows, larger radii, and staggered entrance motion (`rise`/`fade-in`). All via design tokens, so every screen benefits.
+- **Redesigned showcases**: split-screen branded auth (login/signup) with a feature panel; a refined sidebar shell (grouped nav, active accent, avatar, glass topbar); a dashboard hero with greeting + gradient stat cards + empty states; elevated tables (tinted uppercase headers, card containers), inputs (focus ring), and pill badges using semantic success/warning/destructive tints.
+- **Shared types split** ("ys split"): moved the API contract into `@pharmacy-fefo/shared`; `frontend/src/lib/types.ts` now re-exports it (single source of truth, FE/BE drift-proof). Frontend resolves it to source via a Vite alias + tsconfig path (no build-order coupling); declared as a `workspace:*` dep.
+- Self-verified: `tsc --noEmit` (shared + frontend), `vite build`, and monorepo `eslint .` all clean (2 benign shadcn fast-refresh warnings).
+
 #### 2026-06-06 — Phase 10: Frontend (React + shadcn/ui) — full UI
 
 - **Stack**: Vite + React 19 + TypeScript, Tailwind + **shadcn/ui** (Radix primitives), TanStack Query (server state), React Router 7. Auth = access token in memory/`localStorage` + refresh token with an auto-refresh fetch interceptor (matches `RefreshToken` rotation). API client mirrors the backend problem-shape errors (`ApiError` with `code`).
