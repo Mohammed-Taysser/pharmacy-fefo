@@ -32,6 +32,7 @@ How it works (see [ARCHITECTURE.md](ARCHITECTURE.md) §5):
    runs twice.
 
 **Operator checks:**
+
 - Confirm the scheduler is alive: logs show `digest.tick` each hour.
 - A tenant didn't get its digest? Verify its `timezone` + `digestSendHour`, then check the
   `email` queue (§4) and mail transport.
@@ -45,31 +46,34 @@ How it works (see [ARCHITECTURE.md](ARCHITECTURE.md) §5):
   set (dead letter).
 
 **Recover failed email jobs:**
+
 1. Open Bull Board → `email` → Failed.
 2. Inspect the error (e.g. SMTP auth). Fix the cause.
 3. **Retry** the job(s) from the dashboard. Idempotency prevents duplicate same-day digests.
 
 ## 5. Routine operational tasks
 
-| Task | How |
-|---|---|
-| Suspend a tenant | Set `Tenant.status = SUSPENDED` (blocks login). |
-| Reset a user's access | Re-issue an invite or rotate their password (ADMIN). |
-| Investigate a dispense | `GET /movements?dispenseId=…` reconstructs allocations. |
-| Trace a change | `GET /audit?entityType=Batch&entityId=…` shows before→after. |
-| Clear expired stock | Auto-quarantine handles exclusion; Manager performs `POST /write-offs` to remove. |
-| Adjust alert timing | ADMIN `PATCH /settings` (`digestSendHour`, `timezone`). |
+| Task                   | How                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| Suspend a tenant       | Set `Tenant.status = SUSPENDED` (blocks login).                                   |
+| Reset a user's access  | Re-issue an invite or rotate their password (ADMIN).                              |
+| Investigate a dispense | `GET /movements?dispenseId=…` reconstructs allocations.                           |
+| Trace a change         | `GET /audit?entityType=Batch&entityId=…` shows before→after.                      |
+| Clear expired stock    | Auto-quarantine handles exclusion; Manager performs `POST /write-offs` to remove. |
+| Adjust alert timing    | ADMIN `PATCH /settings` (`digestSendHour`, `timezone`).                           |
 
 ## 6. Backups — ⚠️ manual in v1 (documented gap)
 
 There is **no automated backup/PITR** in v1 (see [SLA.md](SLA.md) §5).
 
 **Manual snapshot (Postgres in Docker):**
+
 ```bash
 docker compose exec -T postgres pg_dump -U app pharmacy_fefo | gzip > backup-$(date +%F).sql.gz
 # restore:
 gunzip -c backup-YYYY-MM-DD.sql.gz | docker compose exec -T postgres psql -U app pharmacy_fefo
 ```
+
 Run before every migration and on a schedule you maintain externally (e.g. host cron). Redis holds
 only transient queue state and cache — safe to lose; jobs re-enqueue on the next tick.
 
@@ -83,10 +87,10 @@ only transient queue state and cache — safe to lose; jobs re-enqueue on the ne
 
 ## 8. Incident quick reference
 
-| Symptom | First checks |
-|---|---|
-| `/health` db=down | Postgres container up? `DATABASE_URL` correct? disk full? |
-| `/health` redis=down | Redis container up? `REDIS_URL`? digests will stall until restored. |
-| No digests going out | Scheduler ticking in logs? tenant tz/hour? `email` queue failing? SMTP creds? |
-| Dispense returns 409 a lot | Genuinely low/expired stock vs. expectation — check `/inventory?lowStock=true`. |
-| Slow dispenses | Check the FEFO index (`tenantId,productId,status,expiryDate`) exists; lock contention. |
+| Symptom                    | First checks                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `/health` db=down          | Postgres container up? `DATABASE_URL` correct? disk full?                              |
+| `/health` redis=down       | Redis container up? `REDIS_URL`? digests will stall until restored.                    |
+| No digests going out       | Scheduler ticking in logs? tenant tz/hour? `email` queue failing? SMTP creds?          |
+| Dispense returns 409 a lot | Genuinely low/expired stock vs. expectation — check `/inventory?lowStock=true`.        |
+| Slow dispenses             | Check the FEFO index (`tenantId,productId,status,expiryDate`) exists; lock contention. |

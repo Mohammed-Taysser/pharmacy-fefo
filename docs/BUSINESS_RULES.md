@@ -87,18 +87,18 @@ D=80. Three `DISPENSE` movements, one `dispenseId`. ✔
 
 ## 8. Roles & permissions
 
-| Capability | ADMIN | MANAGER | PHARMACIST |
-|---|:---:|:---:|:---:|
-| Sign up pharmacy / own billing | ✔ | — | — |
-| Invite & manage users | ✔ | — | — |
-| Edit tenant settings | ✔ | — | — |
-| Create/edit products & reorder points | ✔ | ✔ | — |
-| Receive stock (RECEIVE) | ✔ | ✔ | ✔ |
-| Dispense (DISPENSE / FEFO) | ✔ | ✔ | ✔ |
-| Write-off (WRITE_OFF) | ✔ | ✔ | — |
-| View stock, batches, movements | ✔ | ✔ | ✔ |
-| View alerts / digest / notifications | ✔ | ✔ | ✔ |
-| View audit log | ✔ | ✔ | — |
+| Capability                            | ADMIN | MANAGER | PHARMACIST |
+| ------------------------------------- | :---: | :-----: | :--------: |
+| Sign up pharmacy / own billing        |   ✔   |    —    |     —      |
+| Invite & manage users                 |   ✔   |    —    |     —      |
+| Edit tenant settings                  |   ✔   |    —    |     —      |
+| Create/edit products & reorder points |   ✔   |    ✔    |     —      |
+| Receive stock (RECEIVE)               |   ✔   |    ✔    |     ✔      |
+| Dispense (DISPENSE / FEFO)            |   ✔   |    ✔    |     ✔      |
+| Write-off (WRITE_OFF)                 |   ✔   |    ✔    |     —      |
+| View stock, batches, movements        |   ✔   |    ✔    |     ✔      |
+| View alerts / digest / notifications  |   ✔   |    ✔    |     ✔      |
+| View audit log                        |   ✔   |    ✔    |     —      |
 
 > Rationale: pharmacists do the operational receive/dispense; destructive (write-off) and
 > configuration actions are gated to manager/admin. Adjustable later via settings.
@@ -111,14 +111,14 @@ D=80. Three `DISPENSE` movements, one `dispenseId`. ✔
 
 ## 10. Validation & errors (summary)
 
-| Condition | Status | Code |
-|---|---|---|
-| Expired stock on receive | 422 | `EXPIRY_IN_PAST` |
-| Batch number / expiry mismatch | 422 | `BATCH_EXPIRY_CONFLICT` |
-| Dispense > eligible on-hand | 409 | `INSUFFICIENT_STOCK` |
-| Dispense inactive product | 409 | `PRODUCT_INACTIVE` |
-| Write-off without reason | 422 | `REASON_REQUIRED` |
-| Cross-tenant access attempt | 404 | `NOT_FOUND` (never reveal existence) |
-| Invalid setting value | 422 | `INVALID_SETTING` |
+| Condition                      | Status | Code                                 |
+| ------------------------------ | ------ | ------------------------------------ |
+| Expired stock on receive       | 422    | `EXPIRY_IN_PAST`                     |
+| Batch number / expiry mismatch | 422    | `BATCH_EXPIRY_CONFLICT`              |
+| Dispense > eligible on-hand    | 409    | `INSUFFICIENT_STOCK`                 |
+| Dispense inactive product      | 409    | `PRODUCT_INACTIVE`                   |
+| Write-off without reason       | 422    | `REASON_REQUIRED`                    |
+| Cross-tenant access attempt    | 404    | `NOT_FOUND` (never reveal existence) |
+| Invalid setting value          | 422    | `INVALID_SETTING`                    |
 
 Full request/response shapes live in [API.md](API.md) and [OPENAPI.yaml](OPENAPI.yaml).

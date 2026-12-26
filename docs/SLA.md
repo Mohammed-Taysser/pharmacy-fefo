@@ -6,55 +6,55 @@
 
 ## 1. Capacity assumptions (per tenant)
 
-| Dimension | Planning figure |
-|---|---|
-| Products | ~2,000–5,000 |
-| Active batches | ~20,000 |
-| Dispenses / day | ~500 |
-| Concurrent users | ~10 |
-| Tenants (platform) | low hundreds |
+| Dimension          | Planning figure |
+| ------------------ | --------------- |
+| Products           | ~2,000–5,000    |
+| Active batches     | ~20,000         |
+| Dispenses / day    | ~500            |
+| Concurrent users   | ~10             |
+| Tenants (platform) | low hundreds    |
 
 These sizes fit comfortably in PostgreSQL with the indexes in [DOMAIN_MODEL.md](DOMAIN_MODEL.md);
 no sharding or partitioning is needed for v1.
 
 ## 2. Availability
 
-| Item | Target |
-|---|---|
-| Availability | Best-effort (single instance). No HA/multi-AZ in v1. |
-| Planned maintenance | Ad-hoc; no maintenance window commitment. |
-| Health endpoint | `GET /health` returns DB + Redis status for external uptime checks. |
+| Item                | Target                                                              |
+| ------------------- | ------------------------------------------------------------------- |
+| Availability        | Best-effort (single instance). No HA/multi-AZ in v1.                |
+| Planned maintenance | Ad-hoc; no maintenance window commitment.                           |
+| Health endpoint     | `GET /health` returns DB + Redis status for external uptime checks. |
 
 ## 3. Latency (API)
 
-| Class | Target (p95) |
-|---|---|
-| Reads (lists, stock, batches) | < 300 ms |
-| Writes (receive, dispense, write-off) | < 500 ms |
-| Auth (login/refresh) | < 400 ms |
+| Class                                 | Target (p95) |
+| ------------------------------------- | ------------ |
+| Reads (lists, stock, batches)         | < 300 ms     |
+| Writes (receive, dispense, write-off) | < 500 ms     |
+| Auth (login/refresh)                  | < 400 ms     |
 
 Measured server-side, excluding network. Dispense includes a locking transaction; the budget
 covers typical multi-batch allocation.
 
 ## 4. Alerts / digest SLO (the headline business SLA)
 
-| Item | Target |
-|---|---|
-| Daily digest delivery | Within the tenant's `digestSendHour` (≤ 60 min after the hour starts) |
-| Near-expiry detection accuracy | 100% of batches within configured windows are surfaced |
-| Low-stock detection accuracy | 100% of products with on-hand ≤ reorderPoint surfaced |
-| Email delivery | At-least-once via queue; retried with backoff (see §6) |
-| In-app notification creation | Same run as the digest; immediately readable via API |
+| Item                           | Target                                                                |
+| ------------------------------ | --------------------------------------------------------------------- |
+| Daily digest delivery          | Within the tenant's `digestSendHour` (≤ 60 min after the hour starts) |
+| Near-expiry detection accuracy | 100% of batches within configured windows are surfaced                |
+| Low-stock detection accuracy   | 100% of products with on-hand ≤ reorderPoint surfaced                 |
+| Email delivery                 | At-least-once via queue; retried with backoff (see §6)                |
+| In-app notification creation   | Same run as the digest; immediately readable via API                  |
 
 ## 5. Data durability & retention
 
-| Item | Target |
-|---|---|
-| Audit-log retention | **2 years** (then archivable/purgeable) |
-| Stock-movement ledger | Retained indefinitely in v1 (immutable history) |
-| Notifications | Retained 1 year |
-| **Backups** | ⚠️ **Out of scope in v1 — documented gap.** No automated backups/PITR. Operators must snapshot the DB volume manually (see [MANUAL.md](MANUAL.md)). |
-| RPO / RTO | Not defined for v1 (follows from the backup gap). |
+| Item                  | Target                                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit-log retention   | **2 years** (then archivable/purgeable)                                                                                                             |
+| Stock-movement ledger | Retained indefinitely in v1 (immutable history)                                                                                                     |
+| Notifications         | Retained 1 year                                                                                                                                     |
+| **Backups**           | ⚠️ **Out of scope in v1 — documented gap.** No automated backups/PITR. Operators must snapshot the DB volume manually (see [MANUAL.md](MANUAL.md)). |
+| RPO / RTO             | Not defined for v1 (follows from the backup gap).                                                                                                   |
 
 ## 6. Reliability mechanics
 
